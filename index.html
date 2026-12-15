@@ -1,0 +1,3241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algoritmo Genético — Sorteio de Amigo Secreto com Restrições</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 50%, #3b3066 100%);
+            --header-gradient: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #16a34a;
+            --success-dark: #15803d;
+            --warning: #d97706;
+            --warning-light: #fef3c7;
+            --danger: #dc2626;
+            --danger-light: #fee2e2;
+            --purple: #7c3aed;
+            --purple-light: #f3e8ff;
+            --info: #0891b2;
+            --surface: #ffffff;
+            --surface-alt: #f8fafc;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --radius: 12px;
+            --shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            margin: 0;
+            padding: 12px;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1480px;
+            margin: 0 auto;
+            background: var(--surface);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: var(--header-gradient);
+            color: #ffffff;
+            padding: 20px 24px 16px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0 0 6px;
+            font-size: 1.75rem;
+            letter-spacing: -0.02em;
+        }
+
+        .header-meta {
+            font-size: 0.9rem;
+            opacity: 0.95;
+            margin: 2px 0;
+        }
+
+        .header-authors {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 4px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.18);
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .nav-pills {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .nav-pill {
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.22);
+            transition: background 0.2s;
+        }
+
+        .nav-pill:hover {
+            background: rgba(15, 23, 42, 0.38);
+        }
+
+        /* Controls Bar */
+        .controls-wrapper {
+            background: var(--surface-alt);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .controls-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 9px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            filter: brightness(0.95);
+        }
+
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-warning { background: #f59e0b; color: #1e293b; }
+        .btn-info { background: var(--info); color: #fff; }
+        .btn-purple { background: var(--purple); color: #fff; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-secondary { background: #e2e8f0; color: #1e293b; }
+        .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+        .btn.next-hint {
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
+            position: relative;
+        }
+
+        .control-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 0.82rem;
+            color: var(--text);
+        }
+
+        .control-group label {
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .control-group select,
+        .control-group input[type="number"] {
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 3px 6px;
+            font-size: 0.82rem;
+            font-family: inherit;
+            color: var(--text);
+            background: #fff;
+        }
+
+        .control-group input[type="number"] {
+            width: 58px;
+        }
+
+        .control-group input[type="range"] {
+            width: 90px;
+            cursor: pointer;
+        }
+
+        /* Main Two-Column Simulator */
+        .main-content {
+            display: grid;
+            grid-template-columns: minmax(460px, 1.05fr) minmax(420px, 1.15fr);
+            border-bottom: 1px solid var(--border);
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .visualization {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: #ffffff;
+        }
+
+        .sidebar {
+            background: var(--surface-alt);
+            padding: 20px;
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-height: 980px;
+            overflow-y: auto;
+        }
+
+        /* Canvas Card */
+        .canvas-card {
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px;
+            background: #ffffff;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+
+        .canvas-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .canvas-title {
+            font-weight: 700;
+            font-size: 0.98rem;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .view-badge {
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .view-badge.valid {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .canvas-wrap {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        #graphCanvas {
+            width: 100%;
+            max-width: 560px;
+            height: 410px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: radial-gradient(circle at center, #ffffff 0%, #f8fafc 100%);
+        }
+
+        .canvas-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--border);
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .legend-line {
+            width: 22px;
+            height: 0;
+            border-top: 2.5px solid var(--success);
+            display: inline-block;
+        }
+
+        .legend-line.invalid {
+            border-top: 2.5px dashed var(--danger);
+        }
+
+        /* Best Solution Box */
+        .best-solution {
+            background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+            color: #ffffff;
+            padding: 16px;
+            border-radius: var(--radius);
+            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
+        }
+
+        .best-solution.solved {
+            background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
+            box-shadow: 0 6px 18px rgba(22, 163, 74, 0.28);
+        }
+
+        .best-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .best-title {
+            font-weight: 700;
+            font-size: 1.02rem;
+        }
+
+        .solved-pill {
+            background: #fef08a;
+            color: #713f12;
+            font-weight: 800;
+            font-size: 0.76rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+            display: none;
+        }
+
+        .best-solution.solved .solved-pill {
+            display: inline-block;
+        }
+
+        .chrom-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 10px 0;
+        }
+
+        .gene-box {
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 8px;
+            padding: 5px 8px;
+            min-width: 62px;
+            text-align: center;
+            font-size: 0.76rem;
+        }
+
+        .gene-box.gene-ok {
+            background: rgba(220, 252, 231, 0.22);
+            border-color: #86efac;
+        }
+
+        .gene-box.gene-err {
+            background: rgba(254, 202, 202, 0.28);
+            border-color: #fca5a5;
+        }
+
+        .gene-pos {
+            font-size: 0.68rem;
+            opacity: 0.9;
+            display: block;
+        }
+
+        .gene-val {
+            font-weight: 800;
+            font-size: 0.88rem;
+            display: block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 10px 0 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #bbf7d0;
+            transition: width 0.35s ease;
+        }
+
+        .convergence-text {
+            font-size: 0.84rem;
+            opacity: 0.96;
+            font-weight: 500;
+        }
+
+        /* Draw Result Table */
+        .result-table-wrap {
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .result-table-header {
+            background: var(--surface-alt);
+            padding: 10px 14px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        table.draw-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+
+        table.draw-table th,
+        table.draw-table td {
+            padding: 7px 10px;
+            border-bottom: 1px solid #f1f5f9;
+            text-align: left;
+        }
+
+        table.draw-table th {
+            background: #f8fafc;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        table.draw-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .status-chip {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.73rem;
+            font-weight: 700;
+        }
+
+        .status-chip.ok {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-chip.err {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .fam-pill {
+            display: inline-block;
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        /* Sidebar Cards */
+        .metrics-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .metric-box {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .metric-value {
+            font-size: 1.18rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-top: 2px;
+        }
+
+        .metric-box.gen {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #fff;
+            border: none;
+        }
+
+        .metric-box.gen .metric-label,
+        .metric-box.gen .metric-value {
+            color: #fff;
+        }
+
+        .step-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px;
+        }
+
+        .step-title {
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 6px;
+            font-size: 0.98rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .step-desc {
+            font-size: 0.85rem;
+            color: #334155;
+        }
+
+        /* Population Display */
+        .population-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 8px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.8rem;
+        }
+
+        .individual {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .individual:hover {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+
+        .individual.previewing {
+            outline: 2px solid var(--primary);
+        }
+
+        .individual.selected {
+            background: #dbeafe;
+            border-left: 4px solid #2563eb;
+        }
+
+        .individual.crossed {
+            background: #f3e8ff;
+            border-left: 4px solid #7c3aed;
+        }
+
+        .individual.mutated {
+            background: #ffedd5;
+            border-left: 4px solid #ea580c;
+        }
+
+        .individual.elite-row {
+            border-left: 4px solid #16a34a;
+            background: #f0fdf4;
+        }
+
+        .individual.parent-survivor .chromosome-text {
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+
+        .individual.eliminated {
+            background: #fef2f2;
+            border-left: 4px solid #dc2626;
+            opacity: 0.85;
+            cursor: default;
+        }
+
+        .individual.eliminated .chromosome-text {
+            color: #b91c1c;
+            text-decoration: line-through;
+        }
+
+        .ind-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .ind-idx {
+            font-weight: 700;
+            color: var(--text-muted);
+            min-width: 24px;
+        }
+
+        .tag-mini {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 999px;
+        }
+
+        .tag-elite { background: #dcfce7; color: #166534; }
+        .tag-parent { background: #dbeafe; color: #1e40af; }
+        .tag-child { background: #ede9fe; color: #5b21b6; }
+        .tag-mut { background: #ffedd5; color: #9a3412; }
+
+        .fitness-pill {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .fitness-pill.zero { background: #16a34a; color: #fff; }
+        .fitness-pill.low { background: #fef3c7; color: #92400e; }
+        .fitness-pill.high { background: #fee2e2; color: #991b1b; }
+        .fitness-pill.pending { background: #e2e8f0; color: #475569; }
+
+        .eliminated-title {
+            margin-top: 10px;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-size: 0.8rem;
+            color: #b91c1c;
+            font-weight: 700;
+        }
+
+        /* Operator Detail Boxes */
+        .op-panel {
+            border-radius: 8px;
+            padding: 11px 12px;
+            margin-top: 10px;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        .op-selection {
+            background: #eff6ff;
+            border: 1px solid #93c5fd;
+        }
+
+        .op-crossover {
+            background: #faf5ff;
+            border: 1px solid #c4b5fd;
+        }
+
+        .op-mutation {
+            background: #fff7ed;
+            border: 1px solid #fdba74;
+        }
+
+        .op-title {
+            font-weight: 700;
+            font-size: 0.86rem;
+            margin-bottom: 8px;
+            color: #1e293b;
+        }
+
+        .op-item {
+            background: rgba(255, 255, 255, 0.75);
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+        }
+
+        .op-item:last-of-type {
+            margin-bottom: 4px;
+        }
+
+        .op-tip {
+            font-size: 0.76rem;
+            color: #475569;
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(15, 23, 42, 0.1);
+            font-style: italic;
+        }
+
+        .gene-inline {
+            display: inline-block;
+            font-family: monospace;
+            font-weight: 700;
+            padding: 1px 5px;
+            margin: 0 1px;
+            border-radius: 4px;
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .gene-inline.seg {
+            background: #7c3aed;
+            color: #fff;
+        }
+
+        .gene-inline.mapped {
+            background: #fde68a;
+            color: #78350f;
+            border: 1px solid #f59e0b;
+        }
+
+        .gene-inline.swap-a {
+            background: #ea580c;
+            color: #fff;
+        }
+
+        .gene-inline.swap-b {
+            background: #0284c7;
+            color: #fff;
+        }
+
+        /* Sections Below Simulator */
+        .section {
+            padding: 24px 26px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-alt {
+            background: var(--surface-alt);
+        }
+
+        .section-header {
+            margin-bottom: 16px;
+        }
+
+        .section-header h2 {
+            margin: 0 0 4px;
+            font-size: 1.3rem;
+            color: var(--text);
+        }
+
+        .section-header p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .two-col-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.15fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 960px) {
+            .two-col-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .info-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+
+        .info-card h3 {
+            margin: 0 0 10px;
+            font-size: 1rem;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .rules-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 0.86rem;
+        }
+
+        .rule-row {
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: #f8fafc;
+            border-left: 3px solid var(--primary);
+        }
+
+        .chip-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .pair-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .pair-chip.last-year {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #fde68a;
+        }
+
+        .pair-chip button {
+            border: none;
+            background: none;
+            color: inherit;
+            font-weight: 800;
+            cursor: pointer;
+            padding: 0 2px;
+            font-size: 0.85rem;
+        }
+
+        .add-pair-form {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .add-pair-form select {
+            padding: 5px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.82rem;
+        }
+
+        /* Constraint Matrix */
+        .matrix-scroll {
+            overflow-x: auto;
+        }
+
+        table.matrix-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.74rem;
+            text-align: center;
+        }
+
+        table.matrix-table th,
+        table.matrix-table td {
+            border: 1px solid var(--border);
+            padding: 5px 4px;
+            min-width: 44px;
+        }
+
+        table.matrix-table th {
+            background: #f1f5f9;
+            font-weight: 700;
+            color: #334155;
+        }
+
+        .cell-ok { background: #f8fafc; color: #94a3b8; }
+        .cell-self { background: #e2e8f0; color: #475569; font-weight: 700; }
+        .cell-fam { background: #fee2e2; color: #b91c1c; font-weight: 600; }
+        .cell-ly { background: #fef3c7; color: #b45309; font-weight: 600; }
+        .cell-forb { background: #fce7f3; color: #be185d; font-weight: 600; }
+        .cell-chosen-ok {
+            background: #16a34a !important;
+            color: #ffffff !important;
+            font-weight: 800;
+            box-shadow: inset 0 0 0 2px #14532d;
+        }
+        .cell-chosen-err {
+            background: #dc2626 !important;
+            color: #ffffff !important;
+            font-weight: 800;
+            box-shadow: inset 0 0 0 2px #7f1d1d;
+        }
+
+        /* Chart & Performance */
+        #chartCanvas {
+            width: 100%;
+            height: 260px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #ffffff;
+        }
+
+        .perf-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .perf-stat {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+
+        .perf-stat-label {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .perf-stat-val {
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-top: 2px;
+        }
+
+        .perf-comment {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-left: 4px solid #16a34a;
+            border-radius: 8px;
+            padding: 12px 14px;
+            font-size: 0.86rem;
+            color: #14532d;
+        }
+
+        /* 8 Required Stages Documentation Grid */
+        .stages-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        @media (max-width: 900px) {
+            .stages-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stage-doc-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+
+        .stage-doc-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stage-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.88rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .stage-doc-header h3 {
+            margin: 0;
+            font-size: 1rem;
+            color: #0f172a;
+        }
+
+        .stage-doc-body {
+            font-size: 0.85rem;
+            color: #334155;
+        }
+
+        .example-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 0.8rem;
+            margin-top: 4px;
+        }
+
+        .example-box-title {
+            font-weight: 700;
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            color: #475569;
+            margin-bottom: 6px;
+            letter-spacing: 0.03em;
+        }
+
+        .formula-box {
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            margin: 6px 0;
+            overflow-x: auto;
+        }
+
+        .guide-banner {
+            background: #eff6ff;
+            border-bottom: 1px solid #bfdbfe;
+            color: #1e3a8a;
+            padding: 9px 20px;
+            font-size: 0.84rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            text-align: center;
+        }
+
+        .chrom-mini-grid {
+            display: inline-flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin: 6px 0;
+        }
+
+        .chrom-mini-cell {
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: #ffffff;
+            padding: 4px 8px;
+            text-align: center;
+            font-family: monospace;
+            font-size: 0.78rem;
+        }
+
+        .chrom-mini-cell small {
+            display: block;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-size: 0.68rem;
+            color: #64748b;
+        }
+
+        .chrom-mini-cell strong {
+            color: #1d4ed8;
+            font-size: 0.88rem;
+        }
+
+        .why-note {
+            margin-top: 6px;
+            padding: 6px 9px;
+            border-left: 3px solid #0891b2;
+            background: #ecfeff;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            color: #155e75;
+        }
+
+        .footer {
+            background: #0f172a;
+            color: #cbd5e1;
+            text-align: center;
+            padding: 16px 20px;
+            font-size: 0.82rem;
+        }
+
+        .footer strong {
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Cabeçalho -->
+        <header class="header">
+            <h1>🎁 Algoritmo Genético — Sorteio de Amigo Secreto com Restrições</h1>
+            <div class="header-meta">
+                IFES Campus Cachoeiro de Itapemirim • Curso de Sistemas de Informação • Técnicas de Programação Avançada (Prof. Rafael Vargas Mesquita)
+            </div>
+            <div class="header-authors">
+                Trabalho 03 (Cap. 09) • Dupla: Sávio Dias Zerboni &amp; Marco Antonio Oliveira Corrêa
+            </div>
+            <nav class="nav-pills">
+                <a class="nav-pill" href="#simulador">🧬 Simulador Interativo</a>
+                <a class="nav-pill" href="#restricoes">📋 Regras &amp; Matriz de Restrições</a>
+                <a class="nav-pill" href="#desempenho">📈 Evolução &amp; Resultado Final</a>
+                <a class="nav-pill" href="#etapas-doc">📚 8 Etapas do Algoritmo</a>
+            </nav>
+        </header>
+
+        <!-- Guia rápido para avaliação autônoma -->
+        <div class="guide-banner">
+            <span>🧭 <strong>Como explorar:</strong> use os botões <strong>1 a 5</strong> para observar cada etapa do Algoritmo Genético passo a passo, clique em qualquer indivíduo da população para inspecioná-lo no grafo ou clique em <strong>▶️ Automático</strong> para acompanhar a convergência até <strong>0 violações</strong>.</span>
+        </div>
+
+        <!-- Controles -->
+        <section class="controls-wrapper" id="simulador">
+            <div class="controls-row">
+                <button id="btnInit" class="btn btn-primary next-hint" onclick="initializePopulation()">1. População Inicial</button>
+                <button id="btnEval" class="btn btn-success" onclick="evaluatePopulation()">2. Avaliar População</button>
+                <button id="btnSelect" class="btn btn-warning" onclick="selection()">3. Seleção (Torneio)</button>
+                <button id="btnCross" class="btn btn-purple" onclick="crossover()">4. Cruzamento (PMX)</button>
+                <button id="btnMut" class="btn btn-info" onclick="mutation()">5. Mutação (Troca)</button>
+                <button id="btnNext" class="btn btn-primary" onclick="nextGeneration()">⏭️ Próxima Geração</button>
+
+                <span style="flex:1;"></span>
+
+                <button id="btnAuto" class="btn btn-success" onclick="autoRun()">▶️ Automático</button>
+                <button id="btnPause" class="btn btn-warning" onclick="pauseAutoRun()" style="display:none;">⏸️ Pausar</button>
+                <button class="btn btn-danger" onclick="resetSimulation()">🔄 Reiniciar</button>
+            </div>
+
+            <div class="controls-row">
+                <div class="control-group">
+                    <label for="presetSelect">Cenário:</label>
+                    <select id="presetSelect" onchange="changePreset(this.value)">
+                        <option value="8" selected>Padrão — 8 participantes (3 famílias)</option>
+                        <option value="6">Pequeno — 6 participantes (3 casais)</option>
+                        <option value="10">Desafio — 10 participantes (4 famílias)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="popSizeInput">População:</label>
+                    <input type="number" id="popSizeInput" value="10" min="6" max="20">
+                </div>
+
+                <div class="control-group">
+                    <label for="mutRateInput">Mutação (%):</label>
+                    <input type="number" id="mutRateInput" value="25" min="5" max="80">
+                </div>
+
+                <div class="control-group">
+                    <label for="maxGenInput">Máx. Gerações:</label>
+                    <input type="number" id="maxGenInput" value="50" min="5" max="200">
+                </div>
+
+                <div class="control-group">
+                    <label for="speedControl">Velocidade:</label>
+                    <input type="range" id="speedControl" min="1" max="10" value="6">
+                    <span id="speedLabel" style="font-weight:600; min-width:74px;">Rápido</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Área Principal: Grafo + Painel da População -->
+        <main class="main-content">
+            <!-- Coluna Esquerda: Visualização -->
+            <div class="visualization">
+                <div class="canvas-card">
+                    <div class="canvas-header">
+                        <div class="canvas-title">🎯 Grafo Direcionado do Sorteio (Quem dá → Quem recebe)</div>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <span id="canvasViewBadge" class="view-badge">Aguardando população</span>
+                            <button id="btnBackToBest" class="btn btn-secondary btn-sm" style="display:none;" onclick="clearPreview()">Ver Melhor</button>
+                        </div>
+                    </div>
+                    <div class="canvas-wrap">
+                        <canvas id="graphCanvas" width="560" height="410"></canvas>
+                    </div>
+                    <div class="canvas-legend" id="canvasLegend"></div>
+                </div>
+
+                <!-- Melhor Solução -->
+                <div class="best-solution" id="bestSolutionCard">
+                    <div class="best-header">
+                        <div class="best-title">🏆 Melhor Solução Encontrada</div>
+                        <span class="solved-pill">✅ SORTEIO VÁLIDO (0 VIOLAÇÕES)</span>
+                    </div>
+                    <div id="bestChromSummary" style="font-family:monospace; font-size:0.9rem; font-weight:700;">
+                        Aguardando geração e avaliação da população...
+                    </div>
+                    <div class="chrom-strip" id="bestChromStrip"></div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+                    </div>
+                    <div class="convergence-text" id="convergenceInfo">
+                        Violações: -- | Taxa de Validade: -- | Geração: --
+                    </div>
+                </div>
+
+                <!-- Tabela detalhada do sorteio exibido -->
+                <div class="result-table-wrap">
+                    <div class="result-table-header">
+                        <span id="drawTableTitle">🎁 Detalhamento do Sorteio (Posição → Gene)</span>
+                        <span id="drawTableCount" style="font-size:0.78rem; color:var(--text-muted);">--</span>
+                    </div>
+                    <table class="draw-table">
+                        <thead>
+                            <tr>
+                                <th>Pos (Doador)</th>
+                                <th>Família</th>
+                                <th>→</th>
+                                <th>Gene (Receptor)</th>
+                                <th>Família</th>
+                                <th>Verificação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="drawTableBody">
+                            <tr>
+                                <td colspan="6" style="text-align:center; color:#64748b; padding:14px;">
+                                    Clique em <strong>"1. População Inicial"</strong> e depois em <strong>"2. Avaliar População"</strong> (ou <strong>"▶️ Automático"</strong>) para visualizar o sorteio.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Coluna Direita: Etapas & População -->
+            <aside class="sidebar">
+                <div class="metrics-strip">
+                    <div class="metric-box gen">
+                        <div class="metric-label">Geração</div>
+                        <div class="metric-value" id="generationCount">0</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Melhor Fitness</div>
+                        <div class="metric-value" id="bestFitnessMetric">--</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Média Pop.</div>
+                        <div class="metric-value" id="avgFitnessMetric">--</div>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-title" id="currentStep">Clique em "1. População Inicial" para começar</div>
+                    <div class="step-desc" id="stepDescription">
+                        O Algoritmo Genético busca uma permutação de <strong>1 a N</strong> onde cada posição representa quem dá o presente e o valor representa quem recebe, minimizando o número de regras violadas até atingir <strong>fitness = 0</strong> (sorteio 100% válido).
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-title">
+                        <span>👥 População Atual</span>
+                        <span style="font-size:0.74rem; font-weight:500; color:var(--text-muted);">Clique em um indivíduo para inspecionar no grafo</span>
+                    </div>
+                    <div id="populationDisplay" class="population-list">
+                        <div style="color:#64748b; font-family:inherit; padding:6px 0;">
+                            Nenhuma população gerada ainda.
+                        </div>
+                    </div>
+                    <div id="eliminatedDisplay"></div>
+                    <div id="operationsDisplay"></div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- Seção 2: Regras & Matriz de Restrições -->
+        <section class="section" id="restricoes">
+            <div class="section-header">
+                <h2>📋 Regras Combinadas pelo Grupo &amp; Matriz de Restrições</h2>
+                <p>Cada restrição violada soma <strong>+1</strong> ao fitness do cromossomo (menor = melhor; <strong>0 = sorteio válido</strong>). Você pode adicionar ou remover pares proibidos abaixo.</p>
+            </div>
+            <div class="two-col-grid">
+                <div class="info-card">
+                    <h3>⚙️ Restrições Ativas no Cenário</h3>
+                    <div class="rules-list">
+                        <div class="rule-row">
+                            <strong>1. Auto-sorteio proibido:</strong> Nenhuma pessoa pode tirar a si mesma (<code>c[i] ≠ i</code>).
+                        </div>
+                        <div class="rule-row">
+                            <strong>2. Mesma família proibida:</strong> Integrantes da mesma família não podem se sortear.
+                            <div id="familiesSummary" class="chip-list"></div>
+                        </div>
+                        <div class="rule-row">
+                            <strong>3. Sem repetir o ano anterior:</strong> Ninguém pode tirar a mesma pessoa do sorteio passado.
+                            <div id="lastYearSummary" class="chip-list"></div>
+                        </div>
+                        <div class="rule-row">
+                            <strong>4. Pares proibidos extras do grupo:</strong> Restrições adicionais combinadas entre os participantes.
+                            <div id="forbiddenSummary" class="chip-list"></div>
+                            <div class="add-pair-form">
+                                <select id="addGiverSelect"></select>
+                                <span>não tira</span>
+                                <select id="addReceiverSelect"></select>
+                                <button class="btn btn-primary btn-sm" onclick="addForbiddenPair()">+ Adicionar Par</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <h3>🗺️ Matriz de Compatibilidade (Quem dá × Quem recebe)</h3>
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 10px;">
+                        Linhas = quem dá o presente (posição); Colunas = quem recebe (gene). Células destacadas em <strong style="color:#16a34a;">verde</strong> ou <strong style="color:#dc2626;">vermelho</strong> mostram o sorteio atualmente visualizado no grafo.
+                    </p>
+                    <div class="matrix-scroll" id="constraintMatrixWrap"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Seção 3: Evolução & Desempenho -->
+        <section class="section section-alt" id="desempenho">
+            <div class="section-header">
+                <h2>📈 Evolução do Fitness &amp; Resultado Final</h2>
+                <p>Acompanhamento do melhor indivíduo e da média da população ao longo das gerações, com análise automática do desempenho.</p>
+            </div>
+            <div class="two-col-grid">
+                <div class="info-card">
+                    <h3>📉 Gráfico de Convergência (Violações por Geração)</h3>
+                    <canvas id="chartCanvas" width="580" height="260"></canvas>
+                </div>
+
+                <div class="info-card">
+                    <h3>🏁 Resultado Final e Comentário de Desempenho</h3>
+                    <div class="perf-grid">
+                        <div class="perf-stat">
+                            <div class="perf-stat-label">Melhor Fitness Inicial (Gen 1)</div>
+                            <div class="perf-stat-val" id="statInitBest">--</div>
+                        </div>
+                        <div class="perf-stat">
+                            <div class="perf-stat-label">Melhor Fitness Atual</div>
+                            <div class="perf-stat-val" id="statFinalBest">--</div>
+                        </div>
+                        <div class="perf-stat">
+                            <div class="perf-stat-label">Média Inicial → Atual</div>
+                            <div class="perf-stat-val" id="statAvgProgress">--</div>
+                        </div>
+                        <div class="perf-stat">
+                            <div class="perf-stat-label">Geração de Convergência</div>
+                            <div class="perf-stat-val" id="statBestGen">--</div>
+                        </div>
+                    </div>
+                    <div class="perf-comment" id="performanceComment">
+                        Execute o algoritmo passo a passo ou clique em <strong>"▶️ Automático"</strong> para gerar o comentário de desempenho sobre a convergência do sorteio.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Seção 4: Documentação Completa das 8 Etapas (Requisitos do Enunciado) -->
+        <section class="section" id="etapas-doc">
+            <div class="section-header">
+                <h2>📚 Explicação Visual das 8 Etapas do Algoritmo Genético</h2>
+                <p>Resumo didático completo exigido no Trabalho 03 — os quadros abaixo exibem exemplos didáticos fixos e são atualizados automaticamente com os dados reais da sua execução.</p>
+            </div>
+
+            <div class="stages-grid">
+                <!-- 1. Cromossomo -->
+                <article class="stage-doc-card">
+                    <div class="stage-doc-header">
+                        <span class="stage-num">1</span>
+                        <h3>Representação do Cromossomo (Solução)</h3>
+                    </div>
+                    <div class="stage-doc-body">
+                        Cada indivíduo é uma <strong>permutação de 1 a N</strong> onde a <strong>posição (índice)</strong> identifica quem <em>dá</em> o presente e o <strong>valor do gene</strong> identifica quem <em>recebe</em>.
+                        <div class="why-note">
+                            <strong>Por que permutação?</strong> Garante por construção que <em>todo participante dá e recebe exatamente um presente</em>, eliminando soluções estruturalmente inválidas do espaço de busca.
+                        </div>
+                        <div class="example-box" id="docChromosomeExample">
+                            <div class="example-box-title">Exemplo Visual (Enunciado: [2, 3, 1])</div>
+                            <div class="chrom-mini-grid">
+                                <div class="chrom-mini-cell"><small>Pos 1 (dá)</small><strong>→ 2</strong></div>
+                                <div class="chrom-mini-cell"><small>Pos 2 (dá)</small><strong>→ 3</strong></div>
+                                <div class="chrom-mini-cell"><small>Pos 3 (dá)</small><strong>→ 1</strong></div>
+                            </div>
+                            <div>Leitura: <strong>1 tirou 2</strong> • <strong>2 tirou 3</strong> • <strong>3 tirou 1</strong>.</div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 2. População Inicial -->
+                <article class="stage-doc-card">
+                    <div class="stage-doc-header">
+                        <span class="stage-num">2</span>
+                        <h3>População Inicial</h3>
+                    </div>
+                    <div class="stage-doc-body">
+                        Geramos <strong>M indivíduos únicos</strong> (padrão: 10) por embaralhamento aleatório (algoritmo <em>Fisher-Yates</em>), garantindo diversidade genética inicial sem cromossomos duplicados. Em geral, os sorteios iniciais violam de 2 a 6 restrições.
+                        <div class="example-box" id="docInitPopExample">
+                            <div class="example-box-title">Exemplo da População Inicial</div>
+                            Aguardando execução: clique em <strong>"1. População Inicial"</strong> para capturar aqui o registro da Geração 1.
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 3. Função de Fitness -->
+                <article class="stage-doc-card">
+                    <div class="stage-doc-header">
+                        <span class="stage-num">3</span>
+                        <h3>Função de Fitness (Minimização)</h3>
+                    </div>
+                    <div class="stage-doc-body">
+                        Conta o total de <strong>regras violadas</strong> pelo cromossomo. Quanto menor o valor, melhor o indivíduo — e <strong>fitness = 0</strong> indica um sorteio 100% válido!
+                        <div class="formula-box">fitness(c) = Σ [auto(i, c[i]) + familia(i, c[i]) + anoAnt(i, c[i]) + proibido(i, c[i])]</div>
+                        <div class="example-box" id="docFitnessExample">
+                            <div class="example-box-title">Exemplo Simples de Cálculo</div>
+                            Se no cromossomo <code>[1, 4, 2, 3]</code> a Pessoa 1 tirou a si mesma (+1 violação) e a Pessoa 3 tirou alguém da mesma família (+1 violação), então <strong>fitness = 2 violações</strong>.
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 4. Operador de Seleção -->
+                <article class="stage-doc-card">
+                    <div class="stage-doc-header">
+                        <span class="stage-num">4</span>
+                        <h3>Operador de Seleção (Torneio k = 3)</h3>
+                    </div>
+                    <div class="stage-doc-body">
+                        Utilizamos <strong>Seleção por Torneio</strong> com tamanho <code>k = 3</code> para escolher 4 pais distintos. Em cada torneio, 3 indivíduos são sorteados aleatoriamente e o de <strong>menor número de violações</strong> vence. O torneio lida naturalmente com <code>fitness = 0</code> (sem divisão por zero) e equilibra pressão seletiva e diversidade.
+                        <div class="example-box" id="docSelectionExample">
+                            <div class="example-box-title">Última Seleção Realizada</div>
+                            Exemplo: Torneio sorteia <code>#2 (2 viol.)</code>, <code>#6 (4 viol.)</code> e <code>#9 (5 viol.)</code> → Vencedor: <strong>#2</strong>. Execute a etapa 3 para ver os torneios reais.
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 5. Operador de Cruzamento -->
+                <article class="stage-doc-card">
+                    <div class="stage-doc-header">
+                        <span class="stage-num">5</span>
+                        <h3>Operador de Cruzamento (PMX)</h3>
+                    </div>
+                    <div class="stage-doc-body">
+                        Adotamos o <strong>PMX (Partially Matched Crossover)</strong> com 2 pontos de corte: (1) copia um segmento intacto do Pai 1; (2) preenche o restante com o Pai 2; (3) resolve duplicatas seguindo o mapeamento entre os segmentos.
+                        <div class="why-note">
+                            <strong>Por que PMX no Amigo Secreto?</strong> Diferente do Caixeiro Viajante (onde importa a ordem relativa), aqui importa a <strong>posição absoluta</strong> (<code>posição = doador</code> → <code>gene = receptor</code>). O PMX preserva pares válidos exatamente nas posições originais sem criar duplicatas.
+                        </div>
+                        <div class="example-box" id="docCrossoverExample">
+                            <div class="example-box-title">Exemplo Pais → Filhos (PMX, segmento pos 2..3)</div>
+                            Pai 1: <span class="gene-inline">4</span> <span class="gene-inline seg">6</span> <span class="gene-inline seg">2</span> <span class="gene-inline">1</span> <span class="gene-inline">5</span> <span class="gene-inline">3</span><br>
+                            Pai 2: <span class="gene-inline">3</span> <span class="gene-inline seg">5</span> <span class="gene-inline seg">4</span> <span class="gene-inline">6</span> <span class="gene-inline">1</span> <span class="gene-inline">2</span><br>
+                            Mapeamento: <code>6↔5</code>, <code>2↔4</code><br>
+                            Filho 1: <span class="gene-inline">3</span> <span class="gene-inline seg">6</span> <span class="gene-inline seg">2</span> <span class="gene-inline mapped">5</span> <span class="gene-inline">1</span> <span class="gene-inline mapped">4</span><br>
+                            Filho 2: <span class="gene-inline mapped">2</span> <span class="gene-inline seg">5</span> <span class="gene-inline seg">4</span> <span class="gene-inline">1</span> <span class="gene-inline mapped">6</span> <span class="gene-inline">3</span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 6. Operador de Mutação -->
+                <article class="stage-doc-card">
+                    <div class="stage-doc-header">
+                        <span class="stage-num">6</span>
+                        <h3>Operador de Mutação (Troca / Swap)</h3>
+                    </div>
+                    <div class="stage-doc-body">
+                        Aplicamos <strong>Mutação por Troca (Swap)</strong> nos indivíduos não-elite segundo a taxa configurada: sorteamos duas posições distintas <code>i</code> e <code>j</code> e trocamos seus receptores (<code>c[i] ↔ c[j]</code>). Isso mantém a permutação válida e evita estagnação em mínimos locais (ex.: resolver uma última violação remanescente).
+                        <div class="example-box" id="docMutationExample">
+                            <div class="example-box-title">Exemplo Antes → Depois</div>
+                            Antes: <span class="gene-inline swap-a">1</span> <span class="gene-inline">4</span> <span class="gene-inline">6</span> <span class="gene-inline swap-b">2</span> <span class="gene-inline">5</span> <span class="gene-inline">3</span> (Pessoa 1 tirou a si mesma)<br>
+                            Depois (troca pos 1 ↔ 4): <span class="gene-inline swap-b">2</span> <span class="gene-inline">4</span> <span class="gene-inline">6</span> <span class="gene-inline swap-a">1</span> <span class="gene-inline">5</span> <span class="gene-inline">3</span> (violação corrigida!)
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 7. Substituição / Nova Geração -->
+                <article class="stage-doc-card">
+                    <div class="stage-doc-header">
+                        <span class="stage-num">7</span>
+                        <h3>Substituição / Nova Geração (Elitismo)</h3>
+                    </div>
+                    <div class="stage-doc-body">
+                        A nova geração usa estratégia <strong>Elitista + Filhos Únicos</strong>:
+                        <ol style="margin:6px 0 4px 18px; padding:0;">
+                            <li>O <strong>melhor indivíduo (Elite)</strong> passa intacto e é protegido da mutação.</li>
+                            <li>Os <strong>filhos únicos</strong> gerados pelo PMX ingressam na população.</li>
+                            <li>As vagas restantes são preenchidas pelos <strong>melhores sobreviventes únicos</strong> da geração anterior; os piores são eliminados.</li>
+                        </ol>
+                        <div class="example-box" id="docReplacementExample">
+                            <div class="example-box-title">Resumo da Última Substituição</div>
+                            O elitismo garante que o melhor fitness da população nunca piore entre gerações (convergência monotônica).
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 8. Resultado Final -->
+                <article class="stage-doc-card">
+                    <div class="stage-doc-header">
+                        <span class="stage-num">8</span>
+                        <h3>Resultado Final e Desempenho</h3>
+                    </div>
+                    <div class="stage-doc-body">
+                        Assim que um indivíduo atinge <strong>0 violações</strong> (ou o limite de gerações é alcançado), o algoritmo exibe o sorteio completo validado no grafo e na tabela de pares.
+                        <div class="example-box" id="docFinalResultExample">
+                            <div class="example-box-title">Status da Execução</div>
+                            Aguardando execução do simulador para consolidar o melhor indivíduo encontrado e seu desempenho.
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <strong>IFES — Campus Cachoeiro de Itapemirim</strong> • Trabalho 03 de Técnicas de Programação Avançada (Algoritmos Genéticos) • Sávio Dias Zerboni &amp; Marco Antonio Oliveira Corrêa
+        </footer>
+    </div>
+
+    <script>
+        // ==========================================================
+        // CENÁRIOS PREDEFINIDOS (Validados com soluções 0 violações)
+        // ==========================================================
+        const FAMILY_PALETTE = [
+            { name: 'Silva', color: '#2563eb' },
+            { name: 'Souza', color: '#7c3aed' },
+            { name: 'Lima',  color: '#ea580c' },
+            { name: 'Costa', color: '#0d9488' }
+        ];
+
+        const PRESETS = {
+            '6': {
+                label: 'Pequeno (6 participantes)',
+                participants: [
+                    { name: 'Ana',   family: 0 },
+                    { name: 'Bruno', family: 0 },
+                    { name: 'Carla', family: 1 },
+                    { name: 'Diego', family: 1 },
+                    { name: 'Elena', family: 2 },
+                    { name: 'Fábio', family: 2 }
+                ],
+                // 0-indexed: quem cada um tirou no ano anterior
+                lastYear: [2, 3, 4, 5, 0, 1],
+                // Pares proibidos extras [doador, receptor]
+                forbidden: [[0, 4], [3, 0], [5, 2]]
+            },
+            '8': {
+                label: 'Padrão (8 participantes)',
+                participants: [
+                    { name: 'Ana',   family: 0 },
+                    { name: 'Bruno', family: 0 },
+                    { name: 'Carla', family: 0 },
+                    { name: 'Diego', family: 1 },
+                    { name: 'Elena', family: 1 },
+                    { name: 'Fábio', family: 2 },
+                    { name: 'Gabi',  family: 2 },
+                    { name: 'Hugo',  family: 2 }
+                ],
+                lastYear: [3, 5, 6, 0, 7, 1, 4, 2],
+                forbidden: [[0, 7], [2, 4], [5, 3], [6, 0]]
+            },
+            '10': {
+                label: 'Desafio (10 participantes)',
+                participants: [
+                    { name: 'Ana',   family: 0 },
+                    { name: 'Bruno', family: 0 },
+                    { name: 'Carla', family: 0 },
+                    { name: 'Diego', family: 1 },
+                    { name: 'Elena', family: 1 },
+                    { name: 'Fábio', family: 2 },
+                    { name: 'Gabi',  family: 2 },
+                    { name: 'Hugo',  family: 2 },
+                    { name: 'Íris',  family: 3 },
+                    { name: 'João',  family: 3 }
+                ],
+                lastYear: [3, 5, 8, 0, 6, 1, 9, 4, 2, 7],
+                forbidden: [[0, 9], [2, 4], [5, 8], [7, 0], [8, 3], [9, 5]]
+            }
+        };
+
+        // ==========================================================
+        // ESTADO GLOBAL DO ALGORITMO
+        // ==========================================================
+        let currentPresetKey = '8';
+        let participants = [];
+        let lastYear = [];
+        let forbiddenPairs = []; // Array de [giverIdx, receiverIdx]
+
+        let population = [];
+        let initialPopSnapshot = [];
+        let generation = 0;
+        let currentStep = 'init'; // init | evaluate | selection | crossover | mutation | next
+        let bestEverSolution = null;
+        let bestEverFitness = Infinity;
+        let bestEverGeneration = null;
+        let initialBestFitness = null;
+        let initialAvgFitness = null;
+
+        let selectedParents = [];
+        let tournamentLogs = [];
+        let crossoverOperations = [];
+        let mutationOperations = [];
+        let eliminatedIndividuals = [];
+        let history = []; // [{ gen, best, avg, worst }]
+
+        let previewIndex = null; // índice na população sendo inspecionado no grafo
+        let autoRunning = false;
+        let animationSpeed = 450;
+
+        // Canvas references
+        const graphCanvas = document.getElementById('graphCanvas');
+        const gCtx = graphCanvas.getContext('2d');
+        const chartCanvas = document.getElementById('chartCanvas');
+        const cCtx = chartCanvas.getContext('2d');
+
+        // ==========================================================
+        // FUNÇÕES DE CENÁRIO E REGRAS
+        // ==========================================================
+        function loadPreset(key) {
+            currentPresetKey = key;
+            const preset = PRESETS[key];
+            participants = preset.participants.map((p, idx) => ({
+                id: idx,
+                num: idx + 1,
+                name: p.name,
+                family: p.family,
+                familyName: FAMILY_PALETTE[p.family].name,
+                color: FAMILY_PALETTE[p.family].color
+            }));
+            lastYear = [...preset.lastYear];
+            forbiddenPairs = preset.forbidden.map(pair => [...pair]);
+            renderRulesSection();
+            resetSimulation();
+        }
+
+        function changePreset(key) {
+            pauseAutoRun();
+            loadPreset(key);
+        }
+
+        function getPairViolations(giver, receiver) {
+            const reasons = [];
+            if (giver === receiver) {
+                reasons.push({ code: 'self', label: 'Tirou a si mesmo', short: 'Si mesmo' });
+            } else if (participants[giver].family === participants[receiver].family) {
+                reasons.push({ code: 'family', label: `Mesma família (${participants[giver].familyName})`, short: 'Família' });
+            }
+            if (lastYear[giver] === receiver) {
+                reasons.push({ code: 'lastYear', label: 'Repetiu o ano anterior', short: 'Ano ant.' });
+            }
+            if (forbiddenPairs.some(([g, r]) => g === giver && r === receiver)) {
+                reasons.push({ code: 'forbidden', label: 'Par proibido pelo grupo', short: 'Proibido' });
+            }
+            return reasons;
+        }
+
+        function evaluateChromosome(chromosome) {
+            let violations = 0;
+            const details = [];
+            for (let giver = 0; giver < chromosome.length; giver++) {
+                const receiver = chromosome[giver];
+                const reasons = getPairViolations(giver, receiver);
+                violations += reasons.length;
+                details.push({ giver, receiver, reasons });
+            }
+            return { violations, details };
+        }
+
+        function formatChrom(chromosome) {
+            return '[' + chromosome.map(v => v + 1).join(', ') + ']';
+        }
+
+        function addForbiddenPair() {
+            const g = parseInt(document.getElementById('addGiverSelect').value, 10);
+            const r = parseInt(document.getElementById('addReceiverSelect').value, 10);
+            if (g === r) {
+                alert('Auto-sorteio já é proibido automaticamente pelas regras!');
+                return;
+            }
+            if (forbiddenPairs.some(([fg, fr]) => fg === g && fr === r)) {
+                alert('Esse par proibido já está na lista.');
+                return;
+            }
+            forbiddenPairs.push([g, r]);
+            renderRulesSection();
+            resetSimulation();
+        }
+
+        function removeForbiddenPair(index) {
+            forbiddenPairs.splice(index, 1);
+            renderRulesSection();
+            resetSimulation();
+        }
+
+        // ==========================================================
+        // UTILITÁRIOS DO ALGORITMO GENÉTICO
+        // ==========================================================
+        function getConfig() {
+            const popSize = Math.max(6, Math.min(20, parseInt(document.getElementById('popSizeInput').value, 10) || 10));
+            const mutRate = Math.max(5, Math.min(80, parseInt(document.getElementById('mutRateInput').value, 10) || 25)) / 100;
+            const maxGen = Math.max(5, Math.min(200, parseInt(document.getElementById('maxGenInput').value, 10) || 50));
+            return { popSize, mutRate, maxGen };
+        }
+
+        function generateRandomChromosome() {
+            const n = participants.length;
+            const chrom = Array.from({ length: n }, (_, i) => i);
+            for (let i = n - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [chrom[i], chrom[j]] = [chrom[j], chrom[i]];
+            }
+            return chrom;
+        }
+
+        function chromKey(chrom) {
+            return chrom.join(',');
+        }
+
+        function generateUniqueChromosome(existingKeys) {
+            let chrom;
+            let attempts = 0;
+            do {
+                chrom = generateRandomChromosome();
+                attempts++;
+            } while (existingKeys.has(chromKey(chrom)) && attempts < 1000);
+            return chrom;
+        }
+
+        // PMX (Partially Matched Crossover) real com 2 pontos de corte
+        function pmxCrossover(parent1, parent2) {
+            const n = parent1.length;
+            const segLen = Math.max(2, Math.floor(n / 3));
+            const cut1 = Math.floor(Math.random() * (n - segLen));
+            const cut2 = cut1 + segLen - 1;
+
+            function buildChild(a, b) {
+                const child = new Array(n).fill(null);
+                const inSeg = new Set();
+                const mapAtoB = new Map();
+                const mappedPositions = new Set();
+
+                for (let i = cut1; i <= cut2; i++) {
+                    child[i] = a[i];
+                    inSeg.add(a[i]);
+                    mapAtoB.set(a[i], b[i]);
+                }
+
+                for (let i = 0; i < n; i++) {
+                    if (i >= cut1 && i <= cut2) continue;
+                    let val = b[i];
+                    let usedMapping = false;
+                    while (inSeg.has(val)) {
+                        val = mapAtoB.get(val);
+                        usedMapping = true;
+                    }
+                    child[i] = val;
+                    if (usedMapping) mappedPositions.add(i);
+                }
+
+                return { child, mappedPositions };
+            }
+
+            const res1 = buildChild(parent1, parent2);
+            const res2 = buildChild(parent2, parent1);
+            const mappings = [];
+            for (let i = cut1; i <= cut2; i++) {
+                mappings.push(`${parent1[i] + 1}↔${parent2[i] + 1}`);
+            }
+
+            return {
+                child1: res1.child,
+                child2: res2.child,
+                mapped1: res1.mappedPositions,
+                mapped2: res2.mappedPositions,
+                cut1,
+                cut2,
+                mappings
+            };
+        }
+
+        // ==========================================================
+        // ETAPAS DO ALGORITMO GENÉTICO
+        // ==========================================================
+
+        // Etapa 1: População Inicial
+        function initializePopulation() {
+            const { popSize } = getConfig();
+            population = [];
+            const keys = new Set();
+
+            for (let i = 0; i < popSize; i++) {
+                const chrom = generateUniqueChromosome(keys);
+                keys.add(chromKey(chrom));
+                population.push({
+                    chromosome: chrom,
+                    fitness: null
+                });
+            }
+
+            initialPopSnapshot = population.map(ind => ({ chromosome: [...ind.chromosome], fitness: null }));
+            generation = 1;
+            bestEverSolution = null;
+            bestEverFitness = Infinity;
+            bestEverGeneration = null;
+            initialBestFitness = null;
+            initialAvgFitness = null;
+            history = [];
+            selectedParents = [];
+            tournamentLogs = [];
+            crossoverOperations = [];
+            mutationOperations = [];
+            eliminatedIndividuals = [];
+            previewIndex = null;
+            currentStep = 'evaluate';
+
+            document.getElementById('currentStep').textContent = '1. População Inicial Gerada';
+            document.getElementById('stepDescription').innerHTML =
+                `Foram gerados <strong>${popSize} cromossomos únicos</strong> (permutações aleatórias de 1 a ${participants.length}). Cada posição representa quem dá o presente e o valor representa quem recebe. Agora clique em <strong>"2. Avaliar População"</strong> para contar as violações de cada sorteio.`;
+
+            updateUI();
+            drawGraph();
+            drawChart();
+            updateDocCards();
+        }
+
+        // Etapa 2: Avaliar População
+        function evaluatePopulation(isTransition = false) {
+            if (population.length === 0) {
+                alert('Primeiro clique em "1. População Inicial"!');
+                return;
+            }
+
+            if (!isTransition) {
+                selectedParents = [];
+                tournamentLogs = [];
+                crossoverOperations = [];
+                mutationOperations = [];
+                eliminatedIndividuals = [];
+            }
+
+            population.forEach(ind => {
+                const res = evaluateChromosome(ind.chromosome);
+                ind.fitness = res.violations;
+                delete ind.selected;
+                delete ind.crossed;
+                delete ind.mutated;
+                delete ind.parentSurvivor;
+                delete ind.elite;
+            });
+
+            // Ordenar por menor número de violações (menor = melhor)
+            population.sort((a, b) => a.fitness - b.fitness);
+            population[0].elite = true;
+
+            // Atualizar snapshot inicial na Geração 1
+            if (generation === 1 && initialBestFitness === null) {
+                initialPopSnapshot = population.map(ind => ({ chromosome: [...ind.chromosome], fitness: ind.fitness }));
+            }
+
+            const bestNow = population[0].fitness;
+            const avgNow = population.reduce((acc, ind) => acc + ind.fitness, 0) / population.length;
+            const worstNow = population[population.length - 1].fitness;
+
+            if (initialBestFitness === null) {
+                initialBestFitness = bestNow;
+                initialAvgFitness = avgNow;
+            }
+
+            if (bestNow < bestEverFitness) {
+                bestEverFitness = bestNow;
+                bestEverSolution = [...population[0].chromosome];
+                bestEverGeneration = generation;
+            }
+
+            // Registrar ponto único no histórico desta geração
+            const existingIdx = history.findIndex(h => h.gen === generation);
+            const record = { gen: generation, best: bestNow, avg: avgNow, worst: worstNow };
+            if (existingIdx >= 0) {
+                history[existingIdx] = record;
+            } else {
+                history.push(record);
+            }
+
+            previewIndex = null;
+            currentStep = 'selection';
+
+            if (!isTransition) {
+                document.getElementById('currentStep').textContent =
+                    bestNow === 0 ? '2. População Avaliada — 🎉 Sorteio Válido Encontrado!' : '2. População Avaliada';
+                document.getElementById('stepDescription').innerHTML =
+                    bestNow === 0
+                        ? `<strong>Excelente!</strong> Um indivíduo atingiu <strong>0 violações</strong> na Geração ${generation}. Todas as regras de auto-sorteio, família, ano anterior e pares proibidos foram respeitadas.`
+                        : `Todos os ${population.length} indivíduos foram avaliados e ordenados pelo número de violações. Melhor atual: <strong>${bestNow} ${bestNow === 1 ? 'violação' : 'violações'}</strong> (marcado como 👑 Elite). Média: <strong>${avgNow.toFixed(2)}</strong>.`;
+            }
+
+            updateUI();
+            drawGraph();
+            drawChart();
+            updateDocCards();
+        }
+
+        // Etapa 3: Seleção por Torneio
+        function selection() {
+            if (population.length === 0) {
+                alert('Primeiro clique em "1. População Inicial"!');
+                return;
+            }
+            if (population[0].fitness === null) {
+                alert('Primeiro clique em "2. Avaliar População"!');
+                return;
+            }
+
+            population.forEach(ind => {
+                delete ind.selected;
+                delete ind.crossed;
+                delete ind.mutated;
+                delete ind.parentSurvivor;
+            });
+            crossoverOperations = [];
+            mutationOperations = [];
+            eliminatedIndividuals = [];
+            selectedParents = [];
+            tournamentLogs = [];
+
+            const numParents = population.length >= 6 ? 4 : 2;
+            const tournamentSize = Math.min(3, population.length);
+            const selectedKeys = new Set();
+
+            let safety = 0;
+            while (selectedParents.length < numParents && safety < 100) {
+                safety++;
+                const competitors = [];
+                const usedIndices = new Set();
+                while (competitors.length < tournamentSize) {
+                    const idx = Math.floor(Math.random() * population.length);
+                    if (!usedIndices.has(idx)) {
+                        usedIndices.add(idx);
+                        competitors.push({ idx, ind: population[idx] });
+                    }
+                }
+                competitors.sort((a, b) => a.ind.fitness - b.ind.fitness);
+
+                let winnerEntry = competitors.find(c => !selectedKeys.has(chromKey(c.ind.chromosome)));
+                let fallback = false;
+                if (!winnerEntry) {
+                    for (let i = 0; i < population.length; i++) {
+                        if (!selectedKeys.has(chromKey(population[i].chromosome))) {
+                            winnerEntry = { idx: i, ind: population[i] };
+                            fallback = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (winnerEntry) {
+                    selectedKeys.add(chromKey(winnerEntry.ind.chromosome));
+                    winnerEntry.ind.selected = true;
+                    selectedParents.push({
+                        chromosome: [...winnerEntry.ind.chromosome],
+                        fitness: winnerEntry.ind.fitness,
+                        popRank: winnerEntry.idx + 1
+                    });
+                    tournamentLogs.push({
+                        round: selectedParents.length,
+                        competitors: competitors.map(c => ({
+                            rank: c.idx + 1,
+                            fitness: c.ind.fitness
+                        })),
+                        winnerRank: winnerEntry.idx + 1,
+                        winnerFitness: winnerEntry.ind.fitness,
+                        winnerChrom: formatChrom(winnerEntry.ind.chromosome),
+                        fallback
+                    });
+                }
+            }
+
+            currentStep = 'crossover';
+            document.getElementById('currentStep').textContent = '3. Seleção por Torneio Concluída';
+            document.getElementById('stepDescription').innerHTML =
+                `Foram selecionados <strong>${selectedParents.length} pais distintos</strong> (destacados em azul) via <strong>Torneio (k = ${tournamentSize})</strong>. Em cada rodada, ${tournamentSize} indivíduos competiram e o de menor número de violações foi escolhido para o cruzamento.`;
+
+            updateUI();
+            updateDocCards();
+        }
+
+        // Etapa 4: Cruzamento PMX + Substituição Elitista
+        function crossover() {
+            if (selectedParents.length < 2) {
+                alert('Primeiro realize a etapa "3. Seleção"!');
+                return;
+            }
+
+            const { popSize } = getConfig();
+            const previousPop = population.map(ind => ({
+                chromosome: [...ind.chromosome],
+                fitness: ind.fitness
+            }));
+
+            population.forEach(ind => {
+                delete ind.selected;
+                delete ind.crossed;
+                delete ind.mutated;
+                delete ind.parentSurvivor;
+            });
+
+            crossoverOperations = [];
+            mutationOperations = [];
+            eliminatedIndividuals = [];
+
+            const newPopulation = [];
+            const usedKeys = new Set();
+
+            // 1. Elitismo: preservar o melhor indivíduo intacto no topo
+            const eliteChrom = [...previousPop[0].chromosome];
+            newPopulation.push({
+                chromosome: eliteChrom,
+                fitness: previousPop[0].fitness,
+                elite: true
+            });
+            usedKeys.add(chromKey(eliteChrom));
+
+            // 2. Gerar filhos via PMX aos pares
+            for (let i = 0; i < selectedParents.length - 1; i += 2) {
+                const p1 = selectedParents[i];
+                const p2 = selectedParents[i + 1];
+                const pmx = pmxCrossover(p1.chromosome, p2.chromosome);
+
+                const fit1 = evaluateChromosome(pmx.child1).violations;
+                const fit2 = evaluateChromosome(pmx.child2).violations;
+
+                const added1 = !usedKeys.has(chromKey(pmx.child1));
+                if (added1) {
+                    usedKeys.add(chromKey(pmx.child1));
+                    newPopulation.push({
+                        chromosome: pmx.child1,
+                        fitness: fit1,
+                        crossed: true
+                    });
+                }
+
+                const added2 = !usedKeys.has(chromKey(pmx.child2));
+                if (added2) {
+                    usedKeys.add(chromKey(pmx.child2));
+                    newPopulation.push({
+                        chromosome: pmx.child2,
+                        fitness: fit2,
+                        crossed: true
+                    });
+                }
+
+                if (fit1 < bestEverFitness) {
+                    bestEverFitness = fit1;
+                    bestEverSolution = [...pmx.child1];
+                    bestEverGeneration = generation;
+                }
+                if (fit2 < bestEverFitness) {
+                    bestEverFitness = fit2;
+                    bestEverSolution = [...pmx.child2];
+                    bestEverGeneration = generation;
+                }
+
+                crossoverOperations.push({
+                    pairIndex: crossoverOperations.length + 1,
+                    p1Rank: p1.popRank,
+                    p2Rank: p2.popRank,
+                    p1Chrom: [...p1.chromosome],
+                    p2Chrom: [...p2.chromosome],
+                    p1Fit: p1.fitness,
+                    p2Fit: p2.fitness,
+                    child1: pmx.child1,
+                    child2: pmx.child2,
+                    mapped1: pmx.mapped1,
+                    mapped2: pmx.mapped2,
+                    fit1,
+                    fit2,
+                    cut1: pmx.cut1,
+                    cut2: pmx.cut2,
+                    mappings: pmx.mappings
+                });
+            }
+
+            // 3. Preencher vagas restantes com melhores remanescentes únicos (elitismo)
+            const parentKeySet = new Set(selectedParents.map(p => chromKey(p.chromosome)));
+            for (const ind of previousPop) {
+                if (newPopulation.length >= popSize) break;
+                const key = chromKey(ind.chromosome);
+                if (!usedKeys.has(key)) {
+                    usedKeys.add(key);
+                    newPopulation.push({
+                        chromosome: [...ind.chromosome],
+                        fitness: ind.fitness,
+                        parentSurvivor: parentKeySet.has(key)
+                    });
+                }
+            }
+
+            // Se ainda faltarem indivíduos únicos, gerar aleatórios
+            while (newPopulation.length < popSize) {
+                const chrom = generateUniqueChromosome(usedKeys);
+                usedKeys.add(chromKey(chrom));
+                newPopulation.push({
+                    chromosome: chrom,
+                    fitness: evaluateChromosome(chrom).violations
+                });
+            }
+
+            // Registrar eliminados
+            const finalKeys = new Set(newPopulation.map(ind => chromKey(ind.chromosome)));
+            eliminatedIndividuals = previousPop.filter(ind => !finalKeys.has(chromKey(ind.chromosome)));
+
+            // Marcar também se o elite era um dos pais
+            if (parentKeySet.has(chromKey(newPopulation[0].chromosome))) {
+                newPopulation[0].parentSurvivor = true;
+            }
+
+            population = newPopulation.slice(0, popSize);
+            currentStep = 'mutation';
+
+            document.getElementById('currentStep').textContent = '4. Cruzamento PMX & Substituição Realizados';
+            document.getElementById('stepDescription').innerHTML =
+                `Foram executados <strong>${crossoverOperations.length} cruzamentos PMX</strong>. A nova população preservou o <strong>👑 Elite</strong>, incorporou os <strong>filhos únicos (roxo)</strong> e manteve os melhores remanescentes, eliminando ${eliminatedIndividuals.length} indivíduos piores (em vermelho riscado).`;
+
+            updateUI();
+            drawGraph();
+            updateDocCards();
+        }
+
+        // Etapa 5: Mutação por Troca (Swap)
+        function mutation() {
+            if (population.length === 0) {
+                alert('Primeiro gere a população e realize as etapas anteriores!');
+                return;
+            }
+
+            const { mutRate } = getConfig();
+
+            population.forEach(ind => {
+                delete ind.selected;
+                delete ind.crossed;
+                delete ind.mutated;
+                delete ind.parentSurvivor;
+            });
+            crossoverOperations = [];
+            eliminatedIndividuals = [];
+            mutationOperations = [];
+
+            // Proteger o Elite (índice 0) contra mutação destrutiva
+            const startIdx = population.length > 1 ? 1 : 0;
+            const candidates = [];
+
+            for (let idx = startIdx; idx < population.length; idx++) {
+                if (population[idx].fitness === 0) continue; // Preservar soluções já válidas
+                if (Math.random() < mutRate) {
+                    candidates.push(idx);
+                }
+            }
+
+            // Garantir ao menos 1 mutação didática se ninguém foi sorteado e ainda não resolvemos
+            if (candidates.length === 0 && population.length > 1 && bestEverFitness > 0) {
+                const randIdx = startIdx + Math.floor(Math.random() * (population.length - startIdx));
+                candidates.push(randIdx);
+            }
+
+            candidates.forEach(idx => {
+                const ind = population[idx];
+                const beforeChrom = [...ind.chromosome];
+                const beforeFit = ind.fitness !== null ? ind.fitness : evaluateChromosome(beforeChrom).violations;
+
+                const n = ind.chromosome.length;
+                let pos1 = Math.floor(Math.random() * n);
+                let pos2;
+                do {
+                    pos2 = Math.floor(Math.random() * n);
+                } while (pos2 === pos1);
+
+                [ind.chromosome[pos1], ind.chromosome[pos2]] = [ind.chromosome[pos2], ind.chromosome[pos1]];
+                const afterFit = evaluateChromosome(ind.chromosome).violations;
+                ind.fitness = afterFit;
+                ind.mutated = true;
+
+                if (afterFit < bestEverFitness) {
+                    bestEverFitness = afterFit;
+                    bestEverSolution = [...ind.chromosome];
+                    bestEverGeneration = generation;
+                }
+
+                mutationOperations.push({
+                    individualRank: idx + 1,
+                    beforeChrom,
+                    afterChrom: [...ind.chromosome],
+                    beforeFit,
+                    afterFit,
+                    pos1,
+                    pos2,
+                    giver1: participants[pos1].name,
+                    giver2: participants[pos2].name,
+                    rec1Before: participants[beforeChrom[pos1]].name,
+                    rec2Before: participants[beforeChrom[pos2]].name
+                });
+            });
+
+            currentStep = 'next';
+            const effRate = ((mutationOperations.length / Math.max(1, population.length - 1)) * 100).toFixed(0);
+
+            document.getElementById('currentStep').textContent = '5. Mutação por Troca (Swap) Aplicada';
+            document.getElementById('stepDescription').innerHTML =
+                mutationOperations.length > 0
+                    ? `<strong>${mutationOperations.length} indivíduo(s)</strong> (em laranja) sofreram troca de dois receptores (taxa efetiva nos não-elite: ${effRate}%). O <strong>👑 Elite (#1)</strong> foi preservado intacto. Clique em <strong>"⏭️ Próxima Geração"</strong> para reordenar e avançar.`
+                    : `Nenhuma mutação aplicada (solução ótima já encontrada ou taxa nula). Avance para a próxima geração se desejar.`;
+
+            updateUI();
+            drawGraph();
+            updateDocCards();
+        }
+
+        // Avançar para Próxima Geração
+        function nextGeneration() {
+            if (population.length === 0) {
+                alert('Primeiro gere a população inicial!');
+                return;
+            }
+            selectedParents = [];
+            tournamentLogs = [];
+            crossoverOperations = [];
+            mutationOperations = [];
+            eliminatedIndividuals = [];
+
+            generation++;
+            evaluatePopulation(true);
+
+            const bestNow = population[0].fitness;
+            document.getElementById('currentStep').textContent =
+                bestNow === 0
+                    ? `Geração ${generation} — 🎉 Sorteio Válido Encontrado!`
+                    : `Geração ${generation} — Pronta para Seleção`;
+            document.getElementById('stepDescription').innerHTML =
+                bestNow === 0
+                    ? `<strong>Parabéns!</strong> O Algoritmo Genético convergiu para um sorteio sem nenhuma violação na <strong>Geração ${generation}</strong>. Confira o grafo, a tabela de pares e a análise de desempenho abaixo.`
+                    : `Nova geração avaliada e ordenada por fitness! Melhor atual: <strong>${bestNow} ${bestNow === 1 ? 'violação' : 'violações'}</strong>. Pronto para repetir <strong>Seleção → Cruzamento → Mutação</strong>.`;
+        }
+
+        // Execução Automática
+        async function autoRun() {
+            if (autoRunning) return;
+            autoRunning = true;
+
+            const btnAuto = document.getElementById('btnAuto');
+            const btnPause = document.getElementById('btnPause');
+            btnAuto.style.display = 'none';
+            btnPause.style.display = 'inline-flex';
+
+            const { maxGen } = getConfig();
+
+            if (population.length === 0) {
+                initializePopulation();
+                await sleep(animationSpeed);
+                if (!autoRunning) return finishAutoUI();
+            }
+
+            if (population[0].fitness === null) {
+                evaluatePopulation();
+                await sleep(animationSpeed);
+                if (!autoRunning) return finishAutoUI();
+            }
+
+            while (autoRunning && generation < maxGen && bestEverFitness > 0) {
+                selection();
+                await sleep(animationSpeed * 0.75);
+                if (!autoRunning) break;
+
+                crossover();
+                await sleep(animationSpeed * 0.85);
+                if (!autoRunning) break;
+
+                mutation();
+                await sleep(animationSpeed * 0.75);
+                if (!autoRunning) break;
+
+                nextGeneration();
+                await sleep(animationSpeed * 0.65);
+                if (!autoRunning || bestEverFitness === 0) break;
+            }
+
+            if (bestEverFitness === 0) {
+                document.getElementById('currentStep').textContent = `🎉 Solução Ótima Encontrada na Geração ${bestEverGeneration}!`;
+                document.getElementById('stepDescription').innerHTML =
+                    `Execução concluída automaticamente: o sorteio respeita <strong>100% das restrições (0 violações)</strong>!`;
+            } else if (generation >= maxGen && autoRunning) {
+                document.getElementById('currentStep').textContent = `⏹️ Limite de ${maxGen} gerações atingido`;
+                document.getElementById('stepDescription').innerHTML =
+                    `Melhor solução encontrada: <strong>${bestEverFitness} violações</strong>. Você pode aumentar o limite de gerações ou clicar em "▶️ Automático" para continuar evoluindo.`;
+            }
+
+            finishAutoUI();
+        }
+
+        function finishAutoUI() {
+            autoRunning = false;
+            document.getElementById('btnAuto').style.display = 'inline-flex';
+            document.getElementById('btnPause').style.display = 'none';
+        }
+
+        function pauseAutoRun() {
+            autoRunning = false;
+            finishAutoUI();
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function resetSimulation() {
+            pauseAutoRun();
+            population = [];
+            initialPopSnapshot = [];
+            generation = 0;
+            currentStep = 'init';
+            bestEverSolution = null;
+            bestEverFitness = Infinity;
+            bestEverGeneration = null;
+            initialBestFitness = null;
+            initialAvgFitness = null;
+            selectedParents = [];
+            tournamentLogs = [];
+            crossoverOperations = [];
+            mutationOperations = [];
+            eliminatedIndividuals = [];
+            history = [];
+            previewIndex = null;
+
+            document.getElementById('currentStep').textContent = 'Clique em "1. População Inicial" para começar';
+            document.getElementById('stepDescription').innerHTML =
+                `O Algoritmo Genético busca uma permutação de <strong>1 a ${participants.length}</strong> onde cada posição representa quem dá o presente e o valor representa quem recebe, minimizando o número de regras violadas até atingir <strong>fitness = 0</strong> (sorteio 100% válido).`;
+
+            updateUI();
+            drawGraph();
+            drawChart();
+            updateDocCards();
+        }
+
+        // ==========================================================
+        // INSPEÇÃO DE INDIVÍDUO NO GRAFO
+        // ==========================================================
+        function inspectIndividual(index) {
+            if (!population[index]) return;
+            previewIndex = index;
+            updateUI();
+            drawGraph();
+        }
+
+        function clearPreview() {
+            previewIndex = null;
+            updateUI();
+            drawGraph();
+        }
+
+        function getDisplayedChromosomeInfo() {
+            if (previewIndex !== null && population[previewIndex]) {
+                const ind = population[previewIndex];
+                const evalRes = evaluateChromosome(ind.chromosome);
+                return {
+                    chromosome: ind.chromosome,
+                    violations: evalRes.violations,
+                    details: evalRes.details,
+                    label: `Inspecionando Indivíduo #${previewIndex + 1} (${evalRes.violations} viol.)`,
+                    isPreview: true
+                };
+            }
+            if (bestEverSolution) {
+                const evalRes = evaluateChromosome(bestEverSolution);
+                return {
+                    chromosome: bestEverSolution,
+                    violations: evalRes.violations,
+                    details: evalRes.details,
+                    label: evalRes.violations === 0
+                        ? `Melhor Solução — Válida (Gen ${bestEverGeneration})`
+                        : `Melhor Solução — ${evalRes.violations} viol. (Gen ${bestEverGeneration})`,
+                    isPreview: false
+                };
+            }
+            return null;
+        }
+
+        // ==========================================================
+        // RENDERIZAÇÃO DA INTERFACE
+        // ==========================================================
+        function updateStepHints() {
+            const ids = ['btnInit', 'btnEval', 'btnSelect', 'btnCross', 'btnMut', 'btnNext'];
+            ids.forEach(id => document.getElementById(id).classList.remove('next-hint'));
+            const map = {
+                init: 'btnInit',
+                evaluate: 'btnEval',
+                selection: 'btnSelect',
+                crossover: 'btnCross',
+                mutation: 'btnMut',
+                next: 'btnNext'
+            };
+            if (map[currentStep]) {
+                document.getElementById(map[currentStep]).classList.add('next-hint');
+            }
+        }
+
+        function renderPMXChromosomeHTML(chrom, cut1, cut2, mappedSet) {
+            return chrom.map((gene, idx) => {
+                let cls = 'gene-inline';
+                if (idx >= cut1 && idx <= cut2) cls += ' seg';
+                else if (mappedSet && mappedSet.has(idx)) cls += ' mapped';
+                return `<span class="${cls}">${gene + 1}</span>`;
+            }).join('');
+        }
+
+        function renderSwapChromosomeHTML(chrom, pos1, pos2) {
+            return chrom.map((gene, idx) => {
+                let cls = 'gene-inline';
+                if (idx === pos1) cls += ' swap-a';
+                else if (idx === pos2) cls += ' swap-b';
+                return `<span class="${cls}">${gene + 1}</span>`;
+            }).join('');
+        }
+
+        function updateUI() {
+            updateStepHints();
+
+            // Métricas do topo da barra lateral
+            document.getElementById('generationCount').textContent = generation;
+            const evaluated = population.filter(ind => ind.fitness !== null);
+            if (bestEverSolution) {
+                document.getElementById('bestFitnessMetric').textContent =
+                    bestEverFitness === 0 ? '0 ✅' : `${bestEverFitness} viol.`;
+            } else {
+                document.getElementById('bestFitnessMetric').textContent = '--';
+            }
+
+            if (evaluated.length > 0) {
+                const avg = evaluated.reduce((s, i) => s + i.fitness, 0) / evaluated.length;
+                document.getElementById('avgFitnessMetric').textContent = avg.toFixed(2);
+            } else {
+                document.getElementById('avgFitnessMetric').textContent = '--';
+            }
+
+            // Lista da população
+            const popDiv = document.getElementById('populationDisplay');
+            if (population.length === 0) {
+                popDiv.innerHTML = '<div style="color:#64748b; font-family:inherit; padding:6px 0;">Nenhuma população gerada ainda.</div>';
+            } else {
+                popDiv.innerHTML = population.map((ind, idx) => {
+                    const classes = ['individual'];
+                    if (ind.elite && !ind.selected && !ind.crossed && !ind.mutated) classes.push('elite-row');
+                    if (ind.selected) classes.push('selected');
+                    if (ind.crossed) classes.push('crossed');
+                    if (ind.mutated) classes.push('mutated');
+                    if (ind.parentSurvivor) classes.push('parent-survivor');
+                    if (previewIndex === idx) classes.push('previewing');
+
+                    let tags = '';
+                    if (ind.elite) tags += '<span class="tag-mini tag-elite">👑 Elite</span>';
+                    if (ind.selected) tags += '<span class="tag-mini tag-parent">Pai</span>';
+                    if (ind.crossed) tags += '<span class="tag-mini tag-child">Filho</span>';
+                    if (ind.mutated) tags += '<span class="tag-mini tag-mut">Mutado</span>';
+
+                    let fitHTML = '<span class="fitness-pill pending">Não avaliado</span>';
+                    if (ind.fitness !== null) {
+                        const cls = ind.fitness === 0 ? 'zero' : (ind.fitness <= 2 ? 'low' : 'high');
+                        const txt = ind.fitness === 0 ? '0 ✅ Válido' : `${ind.fitness} ${ind.fitness === 1 ? 'viol.' : 'viol.'}`;
+                        fitHTML = `<span class="fitness-pill ${cls}">${txt}</span>`;
+                    }
+
+                    return `<div class="${classes.join(' ')}" onclick="inspectIndividual(${idx})" title="Clique para ver este sorteio no grafo">
+                        <div class="ind-left">
+                            <span class="ind-idx">#${idx + 1}</span>
+                            <span class="chromosome-text">${formatChrom(ind.chromosome)}</span>
+                            ${tags}
+                        </div>
+                        ${fitHTML}
+                    </div>`;
+                }).join('');
+            }
+
+            // Eliminados
+            const elimDiv = document.getElementById('eliminatedDisplay');
+            if (eliminatedIndividuals.length > 0) {
+                elimDiv.innerHTML = `<div class="eliminated-title">❌ Eliminados na formação da nova geração (${eliminatedIndividuals.length}):</div>
+                    <div class="population-list">
+                        ${eliminatedIndividuals.map(ind => `
+                            <div class="individual eliminated">
+                                <span class="chromosome-text">${formatChrom(ind.chromosome)}</span>
+                                <span class="fitness-pill high">${ind.fitness} viol.</span>
+                            </div>
+                        `).join('')}
+                    </div>`;
+            } else {
+                elimDiv.innerHTML = '';
+            }
+
+            // Operações detalhadas (Torneio / PMX / Swap)
+            const opsDiv = document.getElementById('operationsDisplay');
+            let opsHTML = '';
+
+            if (tournamentLogs.length > 0 && currentStep === 'crossover') {
+                opsHTML += `<div class="op-panel op-selection">
+                    <div class="op-title">🎯 Detalhes da Seleção por Torneio (k = 3):</div>
+                    ${tournamentLogs.map(t => `
+                        <div class="op-item">
+                            <strong>Torneio ${t.round}:</strong>
+                            Competidores: ${t.competitors.map(c => `#${c.rank} (${c.fitness}v)`).join(' vs ')}
+                            → <strong>Vencedor: #${t.winnerRank}</strong> <code>${t.winnerChrom}</code> (${t.winnerFitness} viol.)
+                            ${t.fallback ? '<em>(próximo distinto disponível)</em>' : ''}
+                        </div>
+                    `).join('')}
+                    <div class="op-tip">💡 No torneio, k indivíduos aleatórios disputam e o de menor fitness vence. Isso funciona perfeitamente para problemas com fitness = 0 (onde roleta proporcional 1/fitness exigiria ajuste).</div>
+                </div>`;
+            }
+
+            if (crossoverOperations.length > 0) {
+                opsHTML += `<div class="op-panel op-crossover">
+                    <div class="op-title">🧬 Operações de Cruzamento (PMX — Partially Matched Crossover):</div>
+                    ${crossoverOperations.map(op => `
+                        <div class="op-item">
+                            <strong>Cruzamento ${op.pairIndex}</strong> (segmento pos ${op.cut1 + 1}..${op.cut2 + 1} | mapeamento: <code>${op.mappings.join(', ')}</code>)<br>
+                            <div style="margin-top:4px;">
+                                Pai 1 (#${op.p1Rank}, ${op.p1Fit}v): ${renderPMXChromosomeHTML(op.p1Chrom, op.cut1, op.cut2, null)}<br>
+                                Pai 2 (#${op.p2Rank}, ${op.p2Fit}v): ${renderPMXChromosomeHTML(op.p2Chrom, op.cut1, op.cut2, null)}<br>
+                                👶 Filho 1 (${op.fit1}v): ${renderPMXChromosomeHTML(op.child1, op.cut1, op.cut2, op.mapped1)}<br>
+                                👶 Filho 2 (${op.fit2}v): ${renderPMXChromosomeHTML(op.child2, op.cut1, op.cut2, op.mapped2)}
+                            </div>
+                        </div>
+                    `).join('')}
+                    <div class="op-tip">💡 Roxo = segmento copiado diretamente (preservando pares doador→receptor); Amarelo = gene ajustado pelo mapeamento PMX para evitar duplicatas.</div>
+                </div>`;
+            }
+
+            if (mutationOperations.length > 0) {
+                opsHTML += `<div class="op-panel op-mutation">
+                    <div class="op-title">🧪 Operações de Mutação (Troca de Posições / Swap):</div>
+                    ${mutationOperations.map(op => {
+                        const diff = op.afterFit - op.beforeFit;
+                        const deltaTxt = diff < 0 ? `✅ melhorou (${diff})` : (diff > 0 ? `⚠️ piorou (+${diff})` : '➖ manteve');
+                        return `<div class="op-item">
+                            <strong>Indivíduo #${op.individualRank}</strong> — troca pos ${op.pos1 + 1} (${op.giver1}) ↔ pos ${op.pos2 + 1} (${op.giver2}):<br>
+                            Antes (${op.beforeFit}v): ${renderSwapChromosomeHTML(op.beforeChrom, op.pos1, op.pos2)}<br>
+                            Depois (${op.afterFit}v): ${renderSwapChromosomeHTML(op.afterChrom, op.pos1, op.pos2)} <span style="font-weight:700;">${deltaTxt}</span>
+                        </div>`;
+                    }).join('')}
+                    <div class="op-tip">💡 A troca entre dois doadores preserva a permutação válida (todos continuam dando e recebendo 1 presente) e injeta diversidade para escapar de mínimos locais.</div>
+                </div>`;
+            }
+
+            opsDiv.innerHTML = opsHTML;
+
+            // Card da Melhor Solução
+            const bestCard = document.getElementById('bestSolutionCard');
+            const bestSummary = document.getElementById('bestChromSummary');
+            const bestStrip = document.getElementById('bestChromStrip');
+            const progressFill = document.getElementById('progressFill');
+            const convInfo = document.getElementById('convergenceInfo');
+
+            if (bestEverSolution) {
+                const evalBest = evaluateChromosome(bestEverSolution);
+                bestCard.classList.toggle('solved', evalBest.violations === 0);
+                bestSummary.textContent = `Cromossomo: ${formatChrom(bestEverSolution)}`;
+                bestStrip.innerHTML = evalBest.details.map(d => {
+                    const ok = d.reasons.length === 0;
+                    return `<div class="gene-box ${ok ? 'gene-ok' : 'gene-err'}" title="${ok ? 'Par válido' : d.reasons.map(r => r.label).join(' + ')}">
+                        <span class="gene-pos">${d.giver + 1}.${participants[d.giver].name}</span>
+                        <span class="gene-val">→ ${d.receiver + 1}.${participants[d.receiver].name}</span>
+                    </div>`;
+                }).join('');
+
+                const validPairs = evalBest.details.filter(d => d.reasons.length === 0).length;
+                const pct = Math.round((validPairs / participants.length) * 100);
+                progressFill.style.width = `${pct}%`;
+
+                let improvementTxt = '';
+                if (initialBestFitness !== null && initialBestFitness > 0) {
+                    const imp = Math.max(0, Math.round(((initialBestFitness - bestEverFitness) / initialBestFitness) * 100));
+                    improvementTxt = ` | Redução de violações: ${imp}%`;
+                }
+                convInfo.textContent = `Violações: ${bestEverFitness} | Pares válidos: ${validPairs}/${participants.length} (${pct}%) | Geração: ${bestEverGeneration}${improvementTxt}`;
+            } else {
+                bestCard.classList.remove('solved');
+                bestSummary.textContent = 'Aguardando geração e avaliação da população...';
+                bestStrip.innerHTML = '';
+                progressFill.style.width = '0%';
+                convInfo.textContent = 'Violações: -- | Taxa de Validade: -- | Geração: --';
+            }
+
+            // Tabela do sorteio + badge do canvas + matriz
+            updateDrawTableAndBadge();
+            renderConstraintMatrix();
+            updatePerformanceSection();
+        }
+
+        function updateDrawTableAndBadge() {
+            const info = getDisplayedChromosomeInfo();
+            const badge = document.getElementById('canvasViewBadge');
+            const btnBack = document.getElementById('btnBackToBest');
+            const tbody = document.getElementById('drawTableBody');
+            const title = document.getElementById('drawTableTitle');
+            const count = document.getElementById('drawTableCount');
+
+            if (!info) {
+                badge.textContent = 'Aguardando avaliação';
+                badge.classList.remove('valid');
+                btnBack.style.display = 'none';
+                title.textContent = '🎁 Detalhamento do Sorteio (Posição → Gene)';
+                count.textContent = '--';
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#64748b; padding:14px;">
+                    Clique em <strong>"1. População Inicial"</strong> e depois em <strong>"2. Avaliar População"</strong> (ou <strong>"▶️ Automático"</strong>) para visualizar o sorteio.
+                </td></tr>`;
+                return;
+            }
+
+            badge.textContent = info.label;
+            badge.classList.toggle('valid', info.violations === 0);
+            btnBack.style.display = info.isPreview ? 'inline-flex' : 'none';
+
+            const validCount = info.details.filter(d => d.reasons.length === 0).length;
+            title.textContent = info.isPreview
+                ? `🔍 Detalhamento — Indivíduo #${previewIndex + 1}`
+                : '🎁 Detalhamento do Melhor Sorteio';
+            count.textContent = `${validCount}/${participants.length} pares válidos • ${info.violations} violações`;
+
+            tbody.innerHTML = info.details.map(d => {
+                const giver = participants[d.giver];
+                const rec = participants[d.receiver];
+                const ok = d.reasons.length === 0;
+                const statusHTML = ok
+                    ? '<span class="status-chip ok">✅ Válido</span>'
+                    : d.reasons.map(r => `<span class="status-chip err">❌ ${r.label}</span>`).join(' ');
+                return `<tr>
+                    <td><strong>${giver.num}. ${giver.name}</strong></td>
+                    <td><span class="fam-pill" style="background:${giver.color}">${giver.familyName}</span></td>
+                    <td style="font-weight:800; color:${ok ? '#16a34a' : '#dc2626'}">→</td>
+                    <td><strong>${rec.num}. ${rec.name}</strong></td>
+                    <td><span class="fam-pill" style="background:${rec.color}">${rec.familyName}</span></td>
+                    <td>${statusHTML}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        // ==========================================================
+        // SEÇÃO DE REGRAS E MATRIZ
+        // ==========================================================
+        function renderRulesSection() {
+            // Famílias
+            const famGroups = new Map();
+            participants.forEach(p => {
+                if (!famGroups.has(p.family)) famGroups.set(p.family, []);
+                famGroups.get(p.family).push(`${p.num}.${p.name}`);
+            });
+            document.getElementById('familiesSummary').innerHTML = Array.from(famGroups.entries()).map(([famIdx, members]) => {
+                const fam = FAMILY_PALETTE[famIdx];
+                return `<span class="fam-pill" style="background:${fam.color}; padding:3px 10px; font-size:0.78rem;">
+                    Família ${fam.name}: ${members.join(', ')}
+                </span>`;
+            }).join('');
+
+            // Ano anterior
+            document.getElementById('lastYearSummary').innerHTML = lastYear.map((recIdx, giverIdx) =>
+                `<span class="pair-chip last-year">${participants[giverIdx].name} → ${participants[recIdx].name}</span>`
+            ).join('');
+
+            // Pares proibidos extras
+            const forbEl = document.getElementById('forbiddenSummary');
+            if (forbiddenPairs.length === 0) {
+                forbEl.innerHTML = '<span style="color:#64748b; font-size:0.8rem;">Nenhum par proibido extra cadastrado.</span>';
+            } else {
+                forbEl.innerHTML = forbiddenPairs.map(([g, r], idx) =>
+                    `<span class="pair-chip">
+                        ${participants[g].name} ✕ ${participants[r].name}
+                        <button onclick="removeForbiddenPair(${idx})" title="Remover restrição">×</button>
+                    </span>`
+                ).join('');
+            }
+
+            // Dropdowns para adicionar par
+            const opts = participants.map(p => `<option value="${p.id}">${p.num}. ${p.name}</option>`).join('');
+            document.getElementById('addGiverSelect').innerHTML = opts;
+            document.getElementById('addReceiverSelect').innerHTML = opts;
+            if (participants.length > 1) {
+                document.getElementById('addReceiverSelect').value = '1';
+            }
+
+            // Legenda do Canvas
+            const legendItems = Array.from(famGroups.keys()).map(famIdx => {
+                const fam = FAMILY_PALETTE[famIdx];
+                return `<span class="legend-item"><span class="legend-dot" style="background:${fam.color}"></span>Família ${fam.name}</span>`;
+            });
+            legendItems.push('<span class="legend-item"><span class="legend-line"></span>Par válido</span>');
+            legendItems.push('<span class="legend-item"><span class="legend-line invalid"></span>Violação de regra</span>');
+            document.getElementById('canvasLegend').innerHTML = legendItems.join('');
+
+            renderConstraintMatrix();
+        }
+
+        function renderConstraintMatrix() {
+            const info = getDisplayedChromosomeInfo();
+            const chosen = info ? info.chromosome : null;
+
+            let html = '<table class="matrix-table"><thead><tr><th>Dá \\ Rec</th>';
+            participants.forEach(p => {
+                html += `<th>${p.num}.${p.name.slice(0, 3)}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+
+            participants.forEach((giver, gIdx) => {
+                html += `<tr><th>${giver.num}.${giver.name}</th>`;
+                participants.forEach((rec, rIdx) => {
+                    const reasons = getPairViolations(gIdx, rIdx);
+                    const isChosen = chosen && chosen[gIdx] === rIdx;
+                    let cls = 'cell-ok';
+                    let txt = '✓';
+
+                    if (reasons.length > 0) {
+                        const first = reasons[0].code;
+                        if (first === 'self') { cls = 'cell-self'; txt = 'Auto'; }
+                        else if (first === 'family') { cls = 'cell-fam'; txt = 'Fam'; }
+                        else if (first === 'lastYear') { cls = 'cell-ly'; txt = 'Ano'; }
+                        else { cls = 'cell-forb'; txt = 'Proib'; }
+                    }
+
+                    if (isChosen) {
+                        cls = reasons.length === 0 ? 'cell-chosen-ok' : 'cell-chosen-err';
+                        txt = reasons.length === 0 ? '🎁 OK' : `❌ ${txt}`;
+                    }
+
+                    const title = `${giver.name} → ${rec.name}: ${reasons.length === 0 ? 'Permitido' : reasons.map(r => r.label).join(' + ')}`;
+                    html += `<td class="${cls}" title="${title}">${txt}</td>`;
+                });
+                html += '</tr>';
+            });
+
+            html += '</tbody></table>';
+            document.getElementById('constraintMatrixWrap').innerHTML = html;
+        }
+
+        // ==========================================================
+        // DESENHO DO GRAFO NO CANVAS (High-DPI)
+        // ==========================================================
+        function setupHiDPICanvas(canvas, ctx, logicalW, logicalH) {
+            const dpr = window.devicePixelRatio || 1;
+            if (canvas.width !== logicalW * dpr || canvas.height !== logicalH * dpr) {
+                canvas.width = logicalW * dpr;
+                canvas.height = logicalH * dpr;
+            }
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function drawGraph() {
+            const W = 560;
+            const H = 410;
+            setupHiDPICanvas(graphCanvas, gCtx, W, H);
+            gCtx.clearRect(0, 0, W, H);
+
+            const n = participants.length;
+            const cx = W / 2;
+            const cy = H / 2;
+            const radius = n >= 10 ? 155 : 145;
+            const nodeR = n >= 10 ? 22 : 25;
+
+            const nodes = participants.map((p, i) => {
+                const angle = -Math.PI / 2 + (2 * Math.PI * i) / n;
+                return {
+                    ...p,
+                    angle,
+                    x: cx + Math.cos(angle) * radius,
+                    y: cy + Math.sin(angle) * radius
+                };
+            });
+
+            // Círculo guia sutil
+            gCtx.save();
+            gCtx.beginPath();
+            gCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+            gCtx.strokeStyle = '#e2e8f0';
+            gCtx.lineWidth = 1.2;
+            gCtx.setLineDash([5, 5]);
+            gCtx.stroke();
+            gCtx.restore();
+
+            const info = getDisplayedChromosomeInfo();
+
+            // 1. Desenhar arestas direcionadas primeiro
+            if (info) {
+                info.details.forEach(d => {
+                    const from = nodes[d.giver];
+                    const to = nodes[d.receiver];
+                    const ok = d.reasons.length === 0;
+
+                    if (d.giver === d.receiver) {
+                        drawSelfLoop(from, nodeR, d.reasons[0].short);
+                    } else {
+                        const isMutual = info.chromosome[d.receiver] === d.giver;
+                        drawCurvedArrow(from, to, nodeR, ok, isMutual, ok ? '' : d.reasons.map(r => r.short).join('/'));
+                    }
+                });
+            } else {
+                // Mensagem central antes da avaliação
+                gCtx.save();
+                gCtx.fillStyle = '#94a3b8';
+                gCtx.font = '600 13px Segoe UI, sans-serif';
+                gCtx.textAlign = 'center';
+                gCtx.fillText('Gere e avalie a população para visualizar', cx, cy - 6);
+                gCtx.fillText('as setas do amigo secreto (quem dá → quem recebe)', cx, cy + 14);
+                gCtx.restore();
+            }
+
+            // 2. Desenhar nós dos participantes
+            nodes.forEach(node => {
+                // Sombra suave
+                gCtx.save();
+                gCtx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+                gCtx.shadowBlur = 8;
+                gCtx.shadowOffsetY = 2;
+                gCtx.beginPath();
+                gCtx.arc(node.x, node.y, nodeR, 0, Math.PI * 2);
+                gCtx.fillStyle = '#ffffff';
+                gCtx.fill();
+                gCtx.restore();
+
+                // Borda da família
+                gCtx.beginPath();
+                gCtx.arc(node.x, node.y, nodeR, 0, Math.PI * 2);
+                gCtx.lineWidth = 4;
+                gCtx.strokeStyle = node.color;
+                gCtx.stroke();
+
+                // Número e Nome
+                gCtx.fillStyle = '#0f172a';
+                gCtx.font = '800 11px Segoe UI, sans-serif';
+                gCtx.textAlign = 'center';
+                gCtx.fillText(String(node.num), node.x, node.y - 3);
+
+                gCtx.fillStyle = '#334155';
+                gCtx.font = '600 10.5px Segoe UI, sans-serif';
+                gCtx.fillText(node.name, node.x, node.y + 11);
+            });
+        }
+
+        function drawSelfLoop(node, nodeR, label) {
+            const loopCenterX = node.x + Math.cos(node.angle) * (nodeR + 14);
+            const loopCenterY = node.y + Math.sin(node.angle) * (nodeR + 14);
+
+            gCtx.save();
+            gCtx.beginPath();
+            gCtx.arc(loopCenterX, loopCenterY, 13, 0, Math.PI * 2);
+            gCtx.strokeStyle = '#dc2626';
+            gCtx.lineWidth = 2.4;
+            gCtx.setLineDash([4, 3]);
+            gCtx.stroke();
+
+            // Label
+            const lx = node.x + Math.cos(node.angle) * (nodeR + 34);
+            const ly = node.y + Math.sin(node.angle) * (nodeR + 34);
+            drawEdgePill(lx, ly, label, '#dc2626');
+            gCtx.restore();
+        }
+
+        function drawCurvedArrow(from, to, nodeR, isValid, isMutual, label) {
+            const dx = to.x - from.x;
+            const dy = to.y - from.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 1) return;
+
+            const ux = dx / dist;
+            const uy = dy / dist;
+
+            // Normal perpendicular para curvar levemente (mais forte se mútuo A↔B)
+            const nx = -uy;
+            const ny = ux;
+            const curveAmt = isMutual ? 32 : 16;
+
+            const midX = (from.x + to.x) / 2 + nx * curveAmt;
+            const midY = (from.y + to.y) / 2 + ny * curveAmt;
+
+            // Ponto inicial e final deslocados do raio do nó
+            const startAngle = Math.atan2(midY - from.y, midX - from.x);
+            const endAngle = Math.atan2(to.y - midY, to.x - midX);
+
+            const sx = from.x + Math.cos(startAngle) * (nodeR + 3);
+            const sy = from.y + Math.sin(startAngle) * (nodeR + 3);
+            const ex = to.x - Math.cos(endAngle) * (nodeR + 5);
+            const ey = to.y - Math.sin(endAngle) * (nodeR + 5);
+
+            gCtx.save();
+            gCtx.beginPath();
+            gCtx.moveTo(sx, sy);
+            gCtx.quadraticCurveTo(midX, midY, ex, ey);
+            gCtx.strokeStyle = isValid ? '#16a34a' : '#dc2626';
+            gCtx.lineWidth = isValid ? 2.4 : 2.6;
+            if (!isValid) gCtx.setLineDash([6, 4]);
+            gCtx.stroke();
+
+            // Ponta da seta
+            gCtx.setLineDash([]);
+            const headLen = 10;
+            gCtx.beginPath();
+            gCtx.moveTo(ex, ey);
+            gCtx.lineTo(ex - headLen * Math.cos(endAngle - Math.PI / 6), ey - headLen * Math.sin(endAngle - Math.PI / 6));
+            gCtx.lineTo(ex - headLen * Math.cos(endAngle + Math.PI / 6), ey - headLen * Math.sin(endAngle + Math.PI / 6));
+            gCtx.closePath();
+            gCtx.fillStyle = isValid ? '#16a34a' : '#dc2626';
+            gCtx.fill();
+
+            // Rótulo de violação no ponto médio da curva Bézier (t = 0.5)
+            if (!isValid && label) {
+                const bx = 0.25 * sx + 0.5 * midX + 0.25 * ex;
+                const by = 0.25 * sy + 0.5 * midY + 0.25 * ey;
+                drawEdgePill(bx, by, label, '#dc2626');
+            }
+            gCtx.restore();
+        }
+
+        function drawEdgePill(x, y, text, color) {
+            gCtx.save();
+            gCtx.font = '700 9.5px Segoe UI, sans-serif';
+            const w = gCtx.measureText(text).width + 10;
+            const h = 16;
+            gCtx.fillStyle = '#ffffff';
+            gCtx.strokeStyle = color;
+            gCtx.lineWidth = 1.2;
+            gCtx.beginPath();
+            gCtx.roundRect(x - w / 2, y - h / 2, w, h, 8);
+            gCtx.fill();
+            gCtx.stroke();
+
+            gCtx.fillStyle = color;
+            gCtx.textAlign = 'center';
+            gCtx.textBaseline = 'middle';
+            gCtx.fillText(text, x, y + 0.5);
+            gCtx.restore();
+        }
+
+        // ==========================================================
+        // GRÁFICO DE CONVERGÊNCIA
+        // ==========================================================
+        function drawChart() {
+            const W = 580;
+            const H = 260;
+            setupHiDPICanvas(chartCanvas, cCtx, W, H);
+            cCtx.clearRect(0, 0, W, H);
+
+            const padL = 48, padR = 20, padT = 28, padB = 38;
+            const plotW = W - padL - padR;
+            const plotH = H - padT - padB;
+
+            // Eixos
+            cCtx.strokeStyle = '#cbd5e1';
+            cCtx.lineWidth = 1;
+            cCtx.beginPath();
+            cCtx.moveTo(padL, padT);
+            cCtx.lineTo(padL, H - padB);
+            cCtx.lineTo(W - padR, H - padB);
+            cCtx.stroke();
+
+            // Legenda superior
+            cCtx.font = '600 11px Segoe UI, sans-serif';
+            cCtx.fillStyle = '#16a34a';
+            cCtx.fillRect(padL, 9, 14, 4);
+            cCtx.fillText('Melhor Fitness', padL + 20, 14);
+
+            cCtx.fillStyle = '#2563eb';
+            cCtx.fillRect(padL + 122, 9, 14, 4);
+            cCtx.fillText('Fitness Médio', padL + 142, 14);
+
+            if (history.length === 0) {
+                cCtx.fillStyle = '#94a3b8';
+                cCtx.font = '600 13px Segoe UI, sans-serif';
+                cCtx.textAlign = 'center';
+                cCtx.fillText('O gráfico será desenhado à medida que as gerações forem avaliadas.', W / 2, H / 2);
+                cCtx.textAlign = 'left';
+                return;
+            }
+
+            const maxVal = Math.max(4, Math.ceil(Math.max(...history.map(h => Math.max(h.avg, h.best)))));
+            const maxGen = Math.max(2, history[history.length - 1].gen);
+
+            // Linhas horizontais de grade
+            cCtx.font = '11px Segoe UI, sans-serif';
+            cCtx.textAlign = 'right';
+            for (let v = 0; v <= maxVal; v++) {
+                const y = H - padB - (v / maxVal) * plotH;
+                cCtx.strokeStyle = v === 0 ? '#86efac' : '#f1f5f9';
+                cCtx.lineWidth = v === 0 ? 1.5 : 1;
+                cCtx.beginPath();
+                cCtx.moveTo(padL, y);
+                cCtx.lineTo(W - padR, y);
+                cCtx.stroke();
+
+                cCtx.fillStyle = v === 0 ? '#15803d' : '#64748b';
+                cCtx.fillText(String(v), padL - 8, y + 4);
+            }
+
+            // Rótulo eixo Y e X
+            cCtx.save();
+            cCtx.fillStyle = '#64748b';
+            cCtx.font = '600 11px Segoe UI, sans-serif';
+            cCtx.textAlign = 'center';
+            cCtx.fillText('Gerações', padL + plotW / 2, H - 8);
+            cCtx.restore();
+
+            const xOf = (gen) => {
+                if (history.length === 1) return padL + plotW / 2;
+                return padL + ((gen - 1) / (maxGen - 1)) * plotW;
+            };
+            const yOf = (val) => H - padB - (val / maxVal) * plotH;
+
+            // Ticks do eixo X
+            cCtx.fillStyle = '#64748b';
+            cCtx.font = '10.5px Segoe UI, sans-serif';
+            cCtx.textAlign = 'center';
+            const stepX = Math.max(1, Math.ceil(history.length / 8));
+            history.forEach((h, idx) => {
+                if (idx % stepX === 0 || idx === history.length - 1) {
+                    cCtx.fillText(`G${h.gen}`, xOf(h.gen), H - padB + 16);
+                }
+            });
+
+            // Curva Fitness Médio (azul)
+            cCtx.beginPath();
+            history.forEach((h, i) => {
+                const x = xOf(h.gen);
+                const y = yOf(h.avg);
+                if (i === 0) cCtx.moveTo(x, y);
+                else cCtx.lineTo(x, y);
+            });
+            cCtx.strokeStyle = '#2563eb';
+            cCtx.lineWidth = 2;
+            cCtx.stroke();
+
+            // Curva Melhor Fitness (verde)
+            cCtx.beginPath();
+            history.forEach((h, i) => {
+                const x = xOf(h.gen);
+                const y = yOf(h.best);
+                if (i === 0) cCtx.moveTo(x, y);
+                else cCtx.lineTo(x, y);
+            });
+            cCtx.strokeStyle = '#16a34a';
+            cCtx.lineWidth = 3;
+            cCtx.stroke();
+
+            // Pontos
+            history.forEach(h => {
+                cCtx.beginPath();
+                cCtx.arc(xOf(h.gen), yOf(h.avg), 3, 0, Math.PI * 2);
+                cCtx.fillStyle = '#2563eb';
+                cCtx.fill();
+
+                cCtx.beginPath();
+                cCtx.arc(xOf(h.gen), yOf(h.best), 4, 0, Math.PI * 2);
+                cCtx.fillStyle = h.best === 0 ? '#15803d' : '#16a34a';
+                cCtx.fill();
+            });
+            cCtx.textAlign = 'left';
+        }
+
+        // ==========================================================
+        // DESEMPENHO E DOCUMENTAÇÃO DINÂMICA DAS 8 ETAPAS
+        // ==========================================================
+        function updatePerformanceSection() {
+            const statInitBest = document.getElementById('statInitBest');
+            const statFinalBest = document.getElementById('statFinalBest');
+            const statAvgProgress = document.getElementById('statAvgProgress');
+            const statBestGen = document.getElementById('statBestGen');
+            const commentEl = document.getElementById('performanceComment');
+
+            if (history.length === 0) {
+                statInitBest.textContent = '--';
+                statFinalBest.textContent = '--';
+                statAvgProgress.textContent = '--';
+                statBestGen.textContent = '--';
+                commentEl.innerHTML = 'Execute o algoritmo passo a passo ou clique em <strong>"▶️ Automático"</strong> para gerar o comentário de desempenho sobre a convergência do sorteio.';
+                return;
+            }
+
+            const last = history[history.length - 1];
+            statInitBest.textContent = `${initialBestFitness} violações`;
+            statFinalBest.textContent = bestEverFitness === 0 ? '0 violações ✅' : `${bestEverFitness} violações`;
+            statAvgProgress.textContent = `${initialAvgFitness.toFixed(2)} → ${last.avg.toFixed(2)}`;
+            statBestGen.textContent = `Geração ${bestEverGeneration} (de ${generation})`;
+
+            if (bestEverFitness === 0) {
+                commentEl.innerHTML = `<strong>✅ Desempenho Ótimo:</strong> Partindo de uma população aleatória com média de <strong>${initialAvgFitness.toFixed(2)} violações</strong> (melhor inicial: ${initialBestFitness}), o Algoritmo Genético encontrou um <strong>sorteio 100% válido (0 violações)</strong> na <strong>Geração ${bestEverGeneration}</strong>. A combinação de <em>Seleção por Torneio</em>, <em>Cruzamento PMX</em> (que preserva atribuições posicionais válidas), <em>Mutação por Troca</em> e <em>Elitismo</em> reduziu rapidamente as colisões sem estagnar em mínimos locais.`;
+            } else {
+                const reduction = initialBestFitness > 0
+                    ? Math.round(((initialBestFitness - bestEverFitness) / initialBestFitness) * 100)
+                    : 0;
+                commentEl.innerHTML = `<strong>🔄 Em Evolução (${generation} gerações):</strong> O melhor fitness reduziu de <strong>${initialBestFitness}</strong> para <strong>${bestEverFitness} violações</strong> (${reduction}% de melhoria), com a média da população indo de ${initialAvgFitness.toFixed(2)} para ${last.avg.toFixed(2)}. Continue avançando as gerações ou clique em <strong>"▶️ Automático"</strong> para convergir até 0 violações.`;
+            }
+        }
+
+        function updateDocCards() {
+            // 1. Cromossomo
+            const docChrom = document.getElementById('docChromosomeExample');
+            if (bestEverSolution) {
+                const boxes = bestEverSolution.slice(0, 6).map((rec, idx) =>
+                    `<div class="chrom-mini-cell"><small>${idx + 1}.${participants[idx].name}</small><strong>→ ${rec + 1}.${participants[rec].name}</strong></div>`
+                ).join('');
+                docChrom.innerHTML = `<div class="example-box-title">Exemplo Real desta Execução (${participants.length} participantes)</div>
+                    <div>Cromossomo: <code>${formatChrom(bestEverSolution)}</code></div>
+                    <div class="chrom-mini-grid">${boxes}${bestEverSolution.length > 6 ? '<div class="chrom-mini-cell"><small>...</small><strong>+' + (bestEverSolution.length - 6) + '</strong></div>' : ''}</div>`;
+            } else {
+                docChrom.innerHTML = `<div class="example-box-title">Exemplo Visual (Enunciado: [2, 3, 1])</div>
+                    <div class="chrom-mini-grid">
+                        <div class="chrom-mini-cell"><small>Pos 1 (dá)</small><strong>→ 2</strong></div>
+                        <div class="chrom-mini-cell"><small>Pos 2 (dá)</small><strong>→ 3</strong></div>
+                        <div class="chrom-mini-cell"><small>Pos 3 (dá)</small><strong>→ 1</strong></div>
+                    </div>
+                    <div>Leitura: <strong>1 tirou 2</strong> • <strong>2 tirou 3</strong> • <strong>3 tirou 1</strong>.</div>`;
+            }
+
+            // 2. População Inicial
+            const docInit = document.getElementById('docInitPopExample');
+            if (initialPopSnapshot.length > 0) {
+                const sample = initialPopSnapshot.slice(0, 4).map((ind, i) =>
+                    `#${i + 1}: <code>${formatChrom(ind.chromosome)}</code>${ind.fitness !== null ? ` (${ind.fitness} viol.)` : ''}`
+                ).join('<br>');
+                docInit.innerHTML = `<div class="example-box-title">Amostra Real da Geração 1 (${initialPopSnapshot.length} indivíduos)</div>
+                    ${sample}${initialPopSnapshot.length > 4 ? '<br><em>... e mais ' + (initialPopSnapshot.length - 4) + ' indivíduos únicos.</em>' : ''}`;
+            } else {
+                docInit.innerHTML = `<div class="example-box-title">Exemplo da População Inicial</div>
+                    Aguardando execução: clique em <strong>"1. População Inicial"</strong> para capturar aqui o registro da Geração 1.`;
+            }
+
+            // 3. Fitness
+            const docFit = document.getElementById('docFitnessExample');
+            if (population.length > 0 && population[0].fitness !== null) {
+                const worst = population[population.length - 1];
+                const evalW = evaluateChromosome(worst.chromosome);
+                const violatedPairs = evalW.details.filter(d => d.reasons.length > 0).slice(0, 3);
+                const detailTxt = violatedPairs.length > 0
+                    ? violatedPairs.map(d => `${participants[d.giver].name}→${participants[d.receiver].name} (${d.reasons.map(r => r.short).join('+')})`).join('; ')
+                    : 'Nenhuma violação — sorteio perfeito!';
+                docFit.innerHTML = `<div class="example-box-title">Exemplo Real Avaliado na População</div>
+                    Cromossomo <code>${formatChrom(worst.chromosome)}</code> → <strong>fitness = ${evalW.violations} violações</strong>.<br>
+                    Ocorrências: ${detailTxt}.`;
+            } else {
+                docFit.innerHTML = `<div class="example-box-title">Exemplo Simples de Cálculo</div>
+                    Se no cromossomo <code>[1, 4, 2, 3]</code> a Pessoa 1 tirou a si mesma (+1 violação) e a Pessoa 3 tirou alguém da mesma família (+1 violação), então <strong>fitness = 2 violações</strong>.`;
+            }
+
+            // 4. Seleção
+            const docSel = document.getElementById('docSelectionExample');
+            if (tournamentLogs.length > 0) {
+                const t = tournamentLogs[0];
+                docSel.innerHTML = `<div class="example-box-title">Último Torneio Realizado (Geração ${generation})</div>
+                    Competidores: ${t.competitors.map(c => `#${c.rank} (${c.fitness}v)`).join(' vs ')} → Vencedor: <strong>#${t.winnerRank}</strong> <code>${t.winnerChrom}</code> (${t.winnerFitness} viol.).`;
+            }
+
+            // 5. Cruzamento
+            const docCross = document.getElementById('docCrossoverExample');
+            if (crossoverOperations.length > 0) {
+                const op = crossoverOperations[0];
+                docCross.innerHTML = `<div class="example-box-title">Último Cruzamento PMX Real (Pos ${op.cut1 + 1}..${op.cut2 + 1} | Mapa: ${op.mappings.join(', ')})</div>
+                    Pai 1: ${renderPMXChromosomeHTML(op.p1Chrom, op.cut1, op.cut2, null)} (${op.p1Fit}v)<br>
+                    Pai 2: ${renderPMXChromosomeHTML(op.p2Chrom, op.cut1, op.cut2, null)} (${op.p2Fit}v)<br>
+                    Filho 1: ${renderPMXChromosomeHTML(op.child1, op.cut1, op.cut2, op.mapped1)} (${op.fit1}v)<br>
+                    Filho 2: ${renderPMXChromosomeHTML(op.child2, op.cut1, op.cut2, op.mapped2)} (${op.fit2}v)`;
+            }
+
+            // 6. Mutação
+            const docMut = document.getElementById('docMutationExample');
+            if (mutationOperations.length > 0) {
+                const m = mutationOperations[0];
+                docMut.innerHTML = `<div class="example-box-title">Última Mutação Real (Troca pos ${m.pos1 + 1} ↔ ${m.pos2 + 1})</div>
+                    Antes (${m.beforeFit}v): ${renderSwapChromosomeHTML(m.beforeChrom, m.pos1, m.pos2)}<br>
+                    Depois (${m.afterFit}v): ${renderSwapChromosomeHTML(m.afterChrom, m.pos1, m.pos2)}`;
+            }
+
+            // 7. Substituição
+            const docRep = document.getElementById('docReplacementExample');
+            if (history.length > 0) {
+                docRep.innerHTML = `<div class="example-box-title">Estado da Substituição (Geração ${generation})</div>
+                    População mantida em <strong>${population.length} indivíduos</strong>: 1 Elite preservado intacto + filhos únicos PMX + melhores sobreviventes únicos.`;
+            }
+
+            // 8. Resultado Final
+            const docFinal = document.getElementById('docFinalResultExample');
+            if (bestEverSolution) {
+                docFinal.innerHTML = `<div class="example-box-title">Melhor Indivíduo Encontrado (Geração ${bestEverGeneration})</div>
+                    Cromossomo: <code>${formatChrom(bestEverSolution)}</code> — <strong>${bestEverFitness === 0 ? '0 violações ✅ Sorteio Válido!' : bestEverFitness + ' violações'}</strong>.`;
+            } else {
+                docFinal.innerHTML = `<div class="example-box-title">Status da Execução</div>
+                    Aguardando execução do simulador para consolidar o melhor indivíduo encontrado e seu desempenho.`;
+            }
+        }
+
+        // ==========================================================
+        // CONTROLE DE VELOCIDADE E INICIALIZAÇÃO
+        // ==========================================================
+        document.getElementById('speedControl').addEventListener('input', function (e) {
+            const val = parseInt(e.target.value, 10);
+            const speeds = {
+                1:  { ms: 1800, label: 'Muito Lento' },
+                2:  { ms: 1400, label: 'Lento' },
+                3:  { ms: 1100, label: 'Lento' },
+                4:  { ms: 850,  label: 'Normal' },
+                5:  { ms: 650,  label: 'Normal' },
+                6:  { ms: 450,  label: 'Rápido' },
+                7:  { ms: 300,  label: 'Rápido' },
+                8:  { ms: 180,  label: 'Muito Rápido' },
+                9:  { ms: 100,  label: 'Muito Rápido' },
+                10: { ms: 40,   label: 'Ultrarrápido' }
+            };
+            animationSpeed = speeds[val].ms;
+            document.getElementById('speedLabel').textContent = speeds[val].label;
+        });
+
+        // Iniciar com cenário padrão (8 participantes)
+        loadPreset('8');
+    </script>
+</body>
+</html>
